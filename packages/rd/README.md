@@ -63,10 +63,18 @@ See the [root README](../../README.md#why-the-portal) for how those plug into th
 | `…/patients` | Matching patients |
 | `/rd/query/:id()/patients/:patientId()` | Patient record, with `diagnostics` |
 
+### Similar patients
+
+`/rd/similarity/:patientId()` opens the similarity workspace. The optional `from` query parameter
+provides a back link only to same-origin `/rd/query/` paths; other values fall back to `/rd`.
+Entry buttons in the patient list and record appear when `GET rd/similarity/config` succeeds and
+the patient is managed at the local site (an omitted managing site is accepted).
+
 ## Permissions
 
 | Permission | Checked by |
 |---|---|
+| `rd_similarity_search` | The `/rd/similarity/:patientId()` page |
 | `rd_query_submit` | The *Suche* menu entry and the `/rd` page |
 | `rd_validation_infos_read`, `rd_validation_report_read`, `rd_validation_patient_record_read` | The *Validierungsmeldungen* menu entry (any one of the three is enough) |
 | `rd_result_summary_read`, `rd_patient_matches_read`, `rd_patient_record_read` | Declared in `PermissionName`; the API enforces them, the UI does not check them |
@@ -81,6 +89,7 @@ portal accepts the global definition or the one owned by the user's realm.
 
 | Property | Methods | Paths below `API_URL` |
 |---|---|---|
+| `similarity` | `SimilarityAPI`: `getConfig`, `getIndexPatient`, `search`, `explain` | `rd/similarity/{config,patients/:id,searches,explanations}` |
 | `query` | `submit`, `getOne`, `update` | `POST rd/queries`, `GET`/`PUT rd/queries/:id` |
 | | `getDiagnosisFilter`, `getHpoFilter` | `…/:id/filters/diagnosis`, `…/:id/filters/hpo` |
 | | `getDemographics`, `getDiagnostics` | `…/:id/demographics`, `…/:id/diagnostics` |

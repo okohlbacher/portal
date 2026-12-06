@@ -1,5 +1,5 @@
 <script lang="ts">
-import { DFact } from '@dnpm-dip/vue';
+import { DFact, DSimilarityEntryButton } from '@dnpm-dip/vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
@@ -10,10 +10,12 @@ import {
     resolveComponent, 
 } from 'vue';
 import type { PatientMatch } from '../../domains';
+import { injectHTTPClient } from '../../core';
 
 export default defineComponent({
     components: {
-        DFact, 
+        DFact,
+        DSimilarityEntryButton,
         VCButton, 
         VCIcon, 
     },
@@ -59,6 +61,7 @@ export default defineComponent({
         });
 
         return {
+            similarity: injectHTTPClient().similarity,
             NuxtLink,
             id,
             toggleExtended,
@@ -112,6 +115,14 @@ export default defineComponent({
             </div>
 
             <div class="flex shrink-0 gap-1">
+                <DSimilarityEntryButton
+                    size="xs"
+                    :api="similarity"
+                    use-case="RD"
+                    :to="`/rd/similarity/${encodeURIComponent(entity.id)}`"
+                    :return-to="`/rd/query/${queryId}/patients/${encodeURIComponent(entity.id)}`"
+                    :managing-site="entity.managingSite"
+                />
                 <VCButton
                     type="button"
                     size="xs"

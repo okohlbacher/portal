@@ -5,7 +5,7 @@ import {
     injectHTTPClient,
     injectStore,
 } from '@authup/client-web-kit';
-import { PageMetaKey, PageNavigationTopID } from '@dnpm-dip/vue';
+import { PageMetaKey, PageNavigationTopID, usePatientDirectoryStore } from '@dnpm-dip/vue';
 import { onMounted } from 'vue';
 import { defineNuxtComponent, useRuntimeConfig } from '#app';
 import { definePageMeta, navigateTo } from '#imports';
@@ -15,6 +15,7 @@ export default defineNuxtComponent({
         definePageMeta({ [PageMetaKey.NAVIGATION_TOP_ID]: PageNavigationTopID.DEFAULT });
 
         const store = injectStore();
+        const directoryStore = usePatientDirectoryStore();
         const apiClient = injectHTTPClient();
         const runtimeConfig = useRuntimeConfig();
 
@@ -28,6 +29,7 @@ export default defineNuxtComponent({
             // Read before logout(): it clears the id token.
             const idTokenHint = store.idToken;
 
+            directoryStore.reset();
             await store.logout();
 
             if (!idTokenHint) {

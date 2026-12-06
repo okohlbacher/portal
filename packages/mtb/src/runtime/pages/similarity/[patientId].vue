@@ -19,13 +19,12 @@ const api = injectHTTPClient().similarity;
 const route = useRoute();
 const origin = typeof window === 'undefined' ? 'http://portal.local' : window.location.origin;
 const NuxtLink = resolveComponent('NuxtLink');
-// A back link must stay on the same origin and within this module's query paths.
 const backLink = computed(() => {
     if (typeof route.query.from === 'string') {
         try {
             const url = new URL(route.query.from, origin);
 
-            if (url.origin === origin && url.pathname.startsWith('/mtb/query/')) {
+            if (url.origin === origin && (url.pathname.startsWith('/mtb/query/') || url.pathname === '/mtb/patients')) {
                 return url.pathname + url.search + url.hash;
             }
         } catch {
@@ -37,6 +36,10 @@ const backLink = computed(() => {
 });
 const backLabel = computed(() => {
     const path = backLink.value.split(/[?#]/)[0] ?? '';
+
+    if (path === '/mtb/patients') {
+        return 'Zu den eigenen Fällen';
+    }
 
     if (/^\/mtb\/query\/[^/]+\/patients\/[^/]+$/.test(path)) {
         return 'Zum Patienten';

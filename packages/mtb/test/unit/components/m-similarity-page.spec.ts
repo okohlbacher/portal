@@ -35,6 +35,9 @@ describe('MSimilarityPage', () => {
     });
 
     it.each([
+        ['/mtb/patients?page=2', '/mtb/patients?page=2', 'Zu den eigenen Fällen'],
+        ['/mtb/patientsX', '/mtb', 'Zur Suche'],
+        ['https://outside.test/mtb/patients?page=2', '/mtb', 'Zur Suche'],
         [undefined, '/mtb', 'Zur Suche'],
         ['/mtb/query/q', '/mtb/query/q', 'Zur Suche'],
         ['/mtb/query/q/patients', '/mtb/query/q/patients', 'Zur Trefferliste'],

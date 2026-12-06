@@ -14,6 +14,7 @@ import type { NavigationItem } from '@vuecs/navigation';
 import {
     createError, 
     navigateTo, 
+    useNuxtApp,
     useRoute,
 } from '#app';
 import { injectHTTPClient } from '../../../../core/http-client';
@@ -34,9 +35,28 @@ export default defineComponent({
     },
 
     async setup(props) {
+        const nuxtApp = useNuxtApp();
         const NuxtLink = resolveComponent('NuxtLink');
         const api = injectHTTPClient();
         const route = useRoute();
+        const origin = typeof window === 'undefined' ? 'http://portal.local' : window.location.origin;
+        let directoryFrom: string | undefined;
+
+        if (typeof route.query.from === 'string') {
+            try {
+                const url = new URL(route.query.from, origin);
+
+                if (url.origin === origin && url.pathname === '/mtb/patients') {
+                    directoryFrom = url.pathname + url.search + url.hash;
+                }
+            } catch {
+                directoryFrom = undefined;
+            }
+        }
+
+        const backLink = directoryFrom ?? `/mtb/query/${props.entity.id}/patients`;
+        const backLabel = directoryFrom ? 'Zu den eigenen Fällen' : 'Zu den Patienten';
+        const directorySuffix = directoryFrom ? `?from=${encodeURIComponent(directoryFrom)}` : '';
 
         const entity = ref<null | PatientRecord>(null);
 
@@ -49,7 +69,7 @@ export default defineComponent({
         try {
             entity.value = await api.query.getPatientRecord(props.entity.id, route.params.patientId);
         } catch {
-            await navigateTo({ path: `/mtb/query/${props.entity.id}/patients` });
+            await nuxtApp.runWithContext(() => navigateTo(directoryFrom ?? { path: `/mtb/query/${props.entity.id}/patients` }));
 
             throw createError({});
         }
@@ -60,22 +80,26 @@ export default defineComponent({
                 {
                     name: 'Anamnese',
                     icon: 'fa6-solid:bars',
-                    url: base,
+                    url: `${base}${directorySuffix}`,
+                    activeMatch: base,
                 },
                 {
                     name: 'Diagnostik',
                     icon: 'fa6-solid:stethoscope',
-                    url: `${base}/diagnostics`,
+                    url: `${base}/diagnostics${directorySuffix}`,
+                    activeMatch: `${base}/diagnostics`,
                 },
                 {
                     name: 'Beschlüsse',
                     icon: 'fa6-solid:gavel',
-                    url: `${base}/plans`,
+                    url: `${base}/plans${directorySuffix}`,
+                    activeMatch: `${base}/plans`,
                 },
                 {
                     name: 'Follow-UP',
                     icon: 'fa6-solid:circle-arrow-up',
-                    url: `${base}/follow-up`,
+                    url: `${base}/follow-up${directorySuffix}`,
+                    activeMatch: `${base}/follow-up`,
                 },
             ];
 
@@ -83,7 +107,8 @@ export default defineComponent({
                 items.push({
                     name: 'Metadaten',
                     icon: 'fa6-solid:shield-halved',
-                    url: `${base}/metadata`,
+                    url: `${base}/metadata${directorySuffix}`,
+                    activeMatch: `${base}/metadata`,
                 });
             }
 
@@ -91,6 +116,9 @@ export default defineComponent({
         });
 
         return {
+            backLink,
+            backLabel,
+            recordReturnTo: `/mtb/query/${props.entity.id}/patients/${encodeURIComponent(entity.value!.patient.id)}${directorySuffix}`,
             similarity: api.similarity,
             NuxtLink,
             navItems,
@@ -120,19 +148,19 @@ export default defineComponent({
                 :api="similarity"
                 use-case="MTB"
                 :to="`/mtb/similarity/${encodeURIComponent(record.patient.id)}`"
-                :return-to="`/mtb/query/${entity.id}/patients/${encodeURIComponent(record.patient.id)}`"
+                :return-to="recordReturnTo"
                 :managing-site="record.patient.managingSite"
             />
             <VCButton
                 :as="NuxtLink"
-                :to="'/mtb/query/'+ entity.id +'/patients'"
+                :to="backLink"
                 size="sm"
                 color="neutral"
                 variant="soft"
                 class="ms-auto"
             >
                 <VCIcon name="fa6-solid:arrow-left" />
-                Zu den Patienten
+                {{ backLabel }}
             </VCButton>
         </header>
 

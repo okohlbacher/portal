@@ -19,6 +19,7 @@ export enum PermissionName {
     RESULT_SUMMARY_READ = 'rd_result_summary_read',
     PATIENT_MATCHES_READ = 'rd_patient_matches_read',
     PATIENT_RECORD_READ = 'rd_patient_record_read',
+    PATIENT_DIRECTORY_READ = 'rd_patient_directory_read',
 
     SIMILARITY_SEARCH = 'rd_similarity_search',
 }

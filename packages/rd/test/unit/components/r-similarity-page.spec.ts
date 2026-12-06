@@ -61,6 +61,9 @@ describe('RSimilarityPage', () => {
     });
 
     it.each([
+        ['/rd/patients?page=2', '/rd/patients?page=2', 'Zu den eigenen Fällen'],
+        ['/rd/patientsX', '/rd', 'Zur Suche'],
+        ['https://outside.test/rd/patients?page=2', '/rd', 'Zur Suche'],
         [undefined, '/rd', 'Zur Suche'],
         ['/rd/query/q', '/rd/query/q', 'Zur Suche'],
         ['/rd/query/q/patients', '/rd/query/q/patients', 'Zur Trefferliste'],

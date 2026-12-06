@@ -40,6 +40,16 @@ export default defineNuxtPlugin({
                         },
                     },
                     {
+                        name: 'Eigene Fälle',
+                        icon: 'fa6-solid:users',
+                        url: 'patients',
+                        meta: {
+                            [PageMetaKey.REQUIRED_PERMISSIONS]: [
+                                PermissionName.PATIENT_DIRECTORY_READ,
+                            ],
+                        },
+                    },
+                    {
                         name: 'Validierungsmeldungen',
                         icon: 'fa6-solid:shield',
                         url: 'validation',

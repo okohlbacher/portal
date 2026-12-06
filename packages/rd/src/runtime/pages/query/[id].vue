@@ -15,6 +15,7 @@ import {
 import {
     definePageMeta,
     navigateTo,
+    useNuxtApp,
     useRoute,
 } from '#imports';
 import { injectHTTPClient } from '../../core';
@@ -28,6 +29,7 @@ export default defineComponent({
         });
 
         const api = injectHTTPClient();
+        const nuxtApp = useNuxtApp();
         const route = useRoute();
         const toast = useToast();
         const store = useQuerySessionStore();
@@ -64,7 +66,7 @@ export default defineComponent({
             try {
                 entity.value = await api.query.getOne(route.params.id);
             } catch {
-                await navigateTo({ path: '/rd/' });
+                await nuxtApp.runWithContext(() => navigateTo({ path: '/rd/' }));
             }
         }
 

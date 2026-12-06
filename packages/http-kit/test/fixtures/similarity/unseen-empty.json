@@ -1,0 +1,197 @@
+{
+  "config": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "defaultMetric": "test-unseen-empty",
+    "metrics": [
+      {
+        "id": "test-unseen-empty",
+        "version": "0.1.0",
+        "label": "Unbekannter Vergleich",
+        "description": "Prüft die allgemeine Darstellung.",
+        "exhaustive": false,
+        "modalities": [],
+        "modalityScale": {
+          "kind": "NONE",
+          "text": null
+        },
+        "parameters": [],
+        "constraints": [],
+        "presets": [
+          {
+            "id": "DEFAULT",
+            "label": "Standard",
+            "sortMode": "SCORE",
+            "values": {},
+            "hasDefaultFeatureStates": false
+          }
+        ],
+        "labels": [
+          {
+            "id": "CLOSE",
+            "rank": 7,
+            "text": "ähnlich",
+            "symbol": "++",
+            "tone": "HIGH"
+          },
+          {
+            "id": "DISTANT",
+            "rank": 2,
+            "text": "entfernt",
+            "symbol": "-",
+            "tone": "LOW"
+          }
+        ],
+        "hitMinRank": 7,
+        "defaultMinLabel": "DISTANT",
+        "aggregation": {
+          "kind": "METRIC_TOTAL",
+          "stepWeights": null,
+          "poolListSize": null,
+          "localRerankBlockedBy": []
+        },
+        "featureStates": {
+          "states": [],
+          "maxMust": 0
+        },
+        "resources": {}
+      }
+    ],
+    "filters": [],
+    "filterConstraints": [],
+    "limits": {
+      "maxLimit": 200,
+      "defaultLimit": 50
+    }
+  },
+  "view": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "patientId": "UNSEEN-Q",
+    "metric": "test-unseen-empty",
+    "resources": {},
+    "defaultPreset": "DEFAULT",
+    "request": {
+      "metric": "test-unseen-empty",
+      "preset": "DEFAULT",
+      "parameters": {},
+      "featureStates": {},
+      "minLabel": "DISTANT",
+      "limit": 50
+    },
+    "presetFeatureStates": {},
+    "queryFeatures": [],
+    "queryAssessable": {},
+    "labelLegend": "Ähnlichkeit im Test.",
+    "warnings": [
+      {
+        "code": "CUSTOM_WARNING",
+        "text": "Dieser Vergleich ist experimentell.",
+        "items": []
+      }
+    ],
+    "patient": {
+      "ageYears": 62,
+      "ageBand": null,
+      "sex": {
+        "code": "female",
+        "display": "Weiblich"
+      },
+      "vitalStatus": {
+        "code": "alive",
+        "display": "Lebend"
+      },
+      "managingSite": null,
+      "mainDiagnosis": {
+        "code": "C34.1",
+        "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+      },
+      "diagnoses": null,
+      "verificationStatus": null,
+      "lastRecommendation": null,
+      "bestResponse": null,
+      "genes": null
+    }
+  },
+  "result": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "indexPatientId": "UNSEEN-Q",
+    "metric": "test-unseen-empty",
+    "resources": {},
+    "request": {
+      "metric": "test-unseen-empty",
+      "preset": "DEFAULT",
+      "parameters": {},
+      "featureStates": {},
+      "minLabel": "DISTANT",
+      "limit": 50
+    },
+    "queryFeatures": [],
+    "queryAssessable": {},
+    "labelLegend": "Ähnlichkeit im Test.",
+    "counts": {
+      "checked": 3,
+      "eligible": null,
+      "returned": 1,
+      "byLabel": null
+    },
+    "overview": null,
+    "pool": null,
+    "results": [
+      {
+        "patientId": "UNSEEN-P",
+        "rank": 1,
+        "label": "CLOSE",
+        "S": 0.8,
+        "C": null,
+        "rowItems": {
+          "matches": [],
+          "facts": [
+            {
+              "label": "Zusätzlicher Befund",
+              "query": null,
+              "candidate": "Vorhanden"
+            }
+          ],
+          "notes": [
+            {
+              "text": "Zusätzliche Information.",
+              "tone": "INFO"
+            }
+          ]
+        },
+        "modalities": [],
+        "summary": {
+          "ageYears": 62,
+          "ageBand": null,
+          "sex": {
+            "code": "female",
+            "display": "Weiblich"
+          },
+          "vitalStatus": {
+            "code": "alive",
+            "display": "Lebend"
+          },
+          "managingSite": null,
+          "mainDiagnosis": {
+            "code": "C34.1",
+            "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+          },
+          "diagnoses": null,
+          "verificationStatus": null,
+          "lastRecommendation": null,
+          "bestResponse": null,
+          "genes": null
+        }
+      }
+    ],
+    "warnings": [
+      {
+        "code": "CUSTOM_WARNING",
+        "text": "Dieser Vergleich ist experimentell.",
+        "items": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,469 @@
+{
+  "config": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "defaultMetric": "test-unseen-total",
+    "metrics": [
+      {
+        "id": "test-unseen-total",
+        "version": "0.1.0",
+        "label": "Unbekannter Vergleich",
+        "description": "Prüft die allgemeine Darstellung.",
+        "exhaustive": true,
+        "modalities": [
+          {
+            "id": "alpha",
+            "label": "Erste Achse",
+            "icon": "zz-unknown"
+          },
+          {
+            "id": "beta",
+            "label": "Zweite Achse",
+            "icon": "dna"
+          }
+        ],
+        "modalityScale": {
+          "kind": "UNIT_INTERVAL",
+          "text": null
+        },
+        "parameters": [
+          {
+            "id": "ladder",
+            "kind": "ENUM",
+            "modality": "alpha",
+            "label": "Vergleichstiefe",
+            "description": null,
+            "unit": null,
+            "options": [
+              {
+                "value": 1,
+                "label": "Einfach"
+              },
+              {
+                "value": 2,
+                "label": "Doppelt"
+              }
+            ],
+            "ordered": true,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": 1,
+            "visibility": "USER",
+            "enabledWhen": null
+          },
+          {
+            "id": "choice",
+            "kind": "ENUM",
+            "modality": null,
+            "label": "Auswahl",
+            "description": null,
+            "unit": null,
+            "options": [
+              {
+                "value": "a",
+                "label": "Erste"
+              },
+              {
+                "value": "b",
+                "label": "Zweite"
+              }
+            ],
+            "ordered": false,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": "a",
+            "visibility": "USER",
+            "enabledWhen": null
+          },
+          {
+            "id": "count",
+            "kind": "INTEGER",
+            "modality": null,
+            "label": "Anzahl",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": 0,
+            "max": 10,
+            "step": 1,
+            "default": 2,
+            "visibility": "USER",
+            "enabledWhen": null
+          },
+          {
+            "id": "factor",
+            "kind": "NUMBER",
+            "modality": null,
+            "label": "Faktor",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": 0,
+            "max": 1,
+            "step": 0.1,
+            "default": 0.5,
+            "visibility": "USER",
+            "enabledWhen": null
+          },
+          {
+            "id": "enabled",
+            "kind": "BOOLEAN",
+            "modality": null,
+            "label": "Aktiviert",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": true,
+            "visibility": "USER",
+            "enabledWhen": null
+          },
+          {
+            "id": "tags",
+            "kind": "STRING_LIST",
+            "modality": null,
+            "label": "Stichwörter",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": [],
+            "visibility": "ADVANCED",
+            "enabledWhen": null
+          },
+          {
+            "id": "private",
+            "kind": "BOOLEAN",
+            "modality": null,
+            "label": "Interne Einstellung",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": false,
+            "visibility": "HIDDEN",
+            "enabledWhen": null
+          },
+          {
+            "id": "position",
+            "kind": "SLIDER_2D",
+            "modality": null,
+            "label": "Position",
+            "description": null,
+            "unit": null,
+            "options": null,
+            "ordered": false,
+            "min": null,
+            "max": null,
+            "step": null,
+            "default": {
+              "x": 0.2,
+              "y": 0.8
+            },
+            "visibility": "USER",
+            "enabledWhen": null
+          }
+        ],
+        "constraints": [],
+        "presets": [
+          {
+            "id": "DEFAULT",
+            "label": "Standard",
+            "sortMode": "SCORE",
+            "values": {},
+            "hasDefaultFeatureStates": false
+          }
+        ],
+        "labels": [
+          {
+            "id": "CLOSE",
+            "rank": 7,
+            "text": "ähnlich",
+            "symbol": "++",
+            "tone": "HIGH"
+          },
+          {
+            "id": "DISTANT",
+            "rank": 2,
+            "text": "entfernt",
+            "symbol": "-",
+            "tone": "LOW"
+          }
+        ],
+        "hitMinRank": 7,
+        "defaultMinLabel": "DISTANT",
+        "aggregation": {
+          "kind": "METRIC_TOTAL",
+          "stepWeights": null,
+          "poolListSize": null,
+          "localRerankBlockedBy": []
+        },
+        "featureStates": {
+          "states": [
+            "MUST",
+            "IGNORE"
+          ],
+          "maxMust": 2
+        },
+        "resources": {}
+      }
+    ],
+    "filters": [],
+    "filterConstraints": [],
+    "limits": {
+      "maxLimit": 200,
+      "defaultLimit": 50
+    }
+  },
+  "view": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "patientId": "UNSEEN-Q",
+    "metric": "test-unseen-total",
+    "resources": {},
+    "defaultPreset": "DEFAULT",
+    "request": {
+      "metric": "test-unseen-total",
+      "preset": "DEFAULT",
+      "parameters": {
+        "ladder": 1,
+        "choice": "a",
+        "count": 2,
+        "factor": 0.5,
+        "enabled": true,
+        "tags": [],
+        "private": false,
+        "position": {
+          "x": 0.2,
+          "y": 0.8
+        }
+      },
+      "featureStates": {},
+      "minLabel": "DISTANT",
+      "limit": 50
+    },
+    "presetFeatureStates": {},
+    "queryFeatures": [
+      {
+        "id": "feature:one",
+        "modality": "alpha",
+        "display": "Erstes Merkmal",
+        "group": null,
+        "state": "ON",
+        "active": true,
+        "settable": true,
+        "extra": {
+          "unseen": 1
+        }
+      }
+    ],
+    "queryAssessable": {
+      "alpha": true,
+      "beta": false
+    },
+    "labelLegend": "Ähnlichkeit im Test.",
+    "warnings": [
+      {
+        "code": "CUSTOM_WARNING",
+        "text": "Dieser Vergleich ist experimentell.",
+        "items": []
+      }
+    ],
+    "patient": {
+      "ageYears": 62,
+      "ageBand": null,
+      "sex": {
+        "code": "female",
+        "display": "Weiblich"
+      },
+      "vitalStatus": {
+        "code": "alive",
+        "display": "Lebend"
+      },
+      "managingSite": null,
+      "mainDiagnosis": {
+        "code": "C34.1",
+        "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+      },
+      "diagnoses": null,
+      "verificationStatus": null,
+      "lastRecommendation": null,
+      "bestResponse": null,
+      "genes": null
+    }
+  },
+  "result": {
+    "contract": "v0.3",
+    "useCase": "MTB",
+    "indexPatientId": "UNSEEN-Q",
+    "metric": "test-unseen-total",
+    "resources": {},
+    "request": {
+      "metric": "test-unseen-total",
+      "preset": "DEFAULT",
+      "parameters": {
+        "ladder": 1,
+        "choice": "a",
+        "count": 2,
+        "factor": 0.5,
+        "enabled": true,
+        "tags": [],
+        "private": false,
+        "position": {
+          "x": 0.2,
+          "y": 0.8
+        }
+      },
+      "featureStates": {},
+      "minLabel": "DISTANT",
+      "limit": 50
+    },
+    "queryFeatures": [
+      {
+        "id": "feature:one",
+        "modality": "alpha",
+        "display": "Erstes Merkmal",
+        "group": null,
+        "state": "ON",
+        "active": true,
+        "settable": true,
+        "extra": {
+          "unseen": 1
+        }
+      }
+    ],
+    "queryAssessable": {
+      "alpha": true,
+      "beta": false
+    },
+    "labelLegend": "Ähnlichkeit im Test.",
+    "counts": {
+      "checked": 1,
+      "eligible": 1,
+      "returned": 1,
+      "byLabel": {
+        "CLOSE": 1,
+        "DISTANT": 0
+      }
+    },
+    "overview": {
+      "hits": 1,
+      "withRecommendation": 0,
+      "therapyStarted": 0,
+      "evaluable": 0,
+      "responders": 0,
+      "bestResponse": {
+        "CR": 0,
+        "PR": 0,
+        "MR": 0,
+        "SD": 0,
+        "PD": 0
+      },
+      "byVerificationStatus": null,
+      "topDiagnoses": null,
+      "topGenes": null
+    },
+    "pool": null,
+    "results": [
+      {
+        "patientId": "UNSEEN-P",
+        "rank": 1,
+        "label": "CLOSE",
+        "S": 0.8,
+        "C": null,
+        "rowItems": {
+          "matches": [],
+          "facts": [],
+          "notes": [
+            {
+              "text": "Zusätzliche Information.",
+              "tone": "INFO"
+            }
+          ]
+        },
+        "modalities": [
+          {
+            "modality": "alpha",
+            "s": 0.8,
+            "g": 0.8,
+            "assessable": true,
+            "step": null,
+            "w": null,
+            "contribution": null,
+            "rowItems": {
+              "matches": [],
+              "facts": [],
+              "notes": [
+                {
+                  "text": "Zusätzliche Information.",
+                  "tone": "INFO"
+                }
+              ]
+            }
+          },
+          {
+            "modality": "beta",
+            "s": null,
+            "g": null,
+            "assessable": false,
+            "step": null,
+            "w": null,
+            "contribution": null,
+            "rowItems": {
+              "matches": [],
+              "facts": [],
+              "notes": [
+                {
+                  "text": "Zusätzliche Information.",
+                  "tone": "INFO"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "ageYears": 62,
+          "ageBand": null,
+          "sex": {
+            "code": "female",
+            "display": "Weiblich"
+          },
+          "vitalStatus": {
+            "code": "alive",
+            "display": "Lebend"
+          },
+          "managingSite": null,
+          "mainDiagnosis": {
+            "code": "C34.1",
+            "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+          },
+          "diagnoses": null,
+          "verificationStatus": null,
+          "lastRecommendation": null,
+          "bestResponse": null,
+          "genes": null
+        }
+      }
+    ],
+    "warnings": [
+      {
+        "code": "CUSTOM_WARNING",
+        "text": "Dieser Vergleich ist experimentell.",
+        "items": []
+      }
+    ]
+  }
+}

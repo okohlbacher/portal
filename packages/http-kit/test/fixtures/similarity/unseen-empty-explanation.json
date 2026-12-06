@@ -1,0 +1,76 @@
+{
+  "contract": "v0.3",
+  "useCase": "MTB",
+  "indexPatientId": "UNSEEN-Q",
+  "metric": "test-unseen-empty",
+  "request": {
+    "metric": "test-unseen-empty",
+    "preset": "DEFAULT",
+    "parameters": {},
+    "featureStates": {},
+    "minLabel": "DISTANT",
+    "limit": 50
+  },
+  "row": {
+    "patientId": "UNSEEN-P",
+    "rank": 1,
+    "label": "CLOSE",
+    "S": 0.8,
+    "C": null,
+    "explanation": {
+      "matches": [],
+      "facts": [
+        {
+          "key": "CUSTOM_FACT",
+          "label": "Zusätzlicher Befund",
+          "query": null,
+          "candidate": {
+            "code": "custom",
+            "display": "Vorhanden"
+          },
+          "score": null,
+          "used": false,
+          "inRow": true,
+          "group": null
+        }
+      ],
+      "notes": [
+        {
+          "code": "CUSTOM_NOTE",
+          "text": "Zusätzliche Information.",
+          "tone": "INFO",
+          "inRow": true,
+          "group": null
+        }
+      ],
+      "extra": {
+        "arbitrary": {
+          "kept": true
+        }
+      }
+    },
+    "modalities": [],
+    "summary": {
+      "ageYears": 62,
+      "ageBand": null,
+      "sex": {
+        "code": "female",
+        "display": "Weiblich"
+      },
+      "vitalStatus": {
+        "code": "alive",
+        "display": "Lebend"
+      },
+      "managingSite": null,
+      "mainDiagnosis": {
+        "code": "C34.1",
+        "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+      },
+      "diagnoses": null,
+      "verificationStatus": null,
+      "lastRecommendation": null,
+      "bestResponse": null,
+      "genes": null
+    }
+  }
+}

@@ -80,7 +80,7 @@ client in their own (`MTBAPIClient`, `RDHTTPClient`).
 
 ### APIs bound to a use case
 
-`PreparedQueryAPI` and `ValidationAPI` take the use case once, in the constructor:
+`PreparedQueryAPI`, `ValidationAPI` and `SimilarityAPI` take the use case once, in the constructor:
 
 ```typescript
 import { HTTPClient, PreparedQueryAPI, ValidationAPI } from '@dnpm-dip/http-kit';
@@ -98,6 +98,15 @@ const infos = await validation.getReportInfo();
 |---|---|---|
 | `PreparedQueryAPI` | `create`, `getOne`, `getMany`, `update`, `delete` | `<useCase>/prepared-queries[/:id]` |
 | `ValidationAPI` | `getReportInfo`, `getReport(id)`, `getPatientRecord(id)` | `<useCase>/validation/infos`, `…/report/:id`, `…/patient-record/:id` |
+| `SimilarityAPI` | `getConfig`, `getIndexPatient`, `search`, `explain` | `<useCase>/similarity/{config,patients/:id,searches,explanations}` |
+
+### Similarity responses
+
+`SimilarityAPI` returns unvalidated JSON with declared response types. Unlike other domains, similarity
+provides zod schemas via `similaritySchemas`; the Vue workspace store parses every response before using it
+because third-party metric descriptors and payloads must be checked at runtime. Use `config`, `indexPatientView`,
+`searchResult` and `explanationResult` to validate responses in other clients; `createSimilaritySchemas` accepts
+custom summary and overview schemas. Zod currently remains a runtime dependency of this package.
 
 ### Errors
 
@@ -177,7 +186,8 @@ it('surfaces API errors', async () => {
 |---|---|---|
 | `HTTPClient`, `IHTTPClient`, `HTTPClientOptions` | class / types | The client and its options (hapic `ClientOptionsInput`) |
 | `BaseAPI` | class | Base of every domain API; takes `{ client }` |
-| `CodeSystemAPI`, `ValueSetAPI`, `QueryAPI`, `SiteAPI`, `PreparedQueryAPI`, `ValidationAPI` | class | Domain APIs, each with an `I*API` interface |
+| `CodeSystemAPI`, `ValueSetAPI`, `QueryAPI`, `SiteAPI`, `PreparedQueryAPI`, `ValidationAPI`, `SimilarityAPI` | class | Domain APIs, each with an `I*API` interface |
+| `similaritySchemas`, `createSimilaritySchemas` | schemas / function | Similarity response validation and schema customization |
 | `extractAPIClientErrorIssues`, `isAPIClientErrorPayload`, `APIClientErrorIssueSeverity` | function / enum | API error payload helpers |
 | `Coding`, `CodingGroup`, `CodeSystem`, `ValueSet`, `Patient`, `PatientFilter`, `QueryBase`, `QuerySummaryDemographics`, `PreparedQuery`, `ValidationReport`, `ConnectionPeer`, `SiteResponse`, … | type | Domain models |
 | `QueryRequestMode` (`local`, `federated`, `custom`), `QueryCriteriaOperator` (`or`, `and`), `ConnectionPeerStatus` | enum | Domain constants |

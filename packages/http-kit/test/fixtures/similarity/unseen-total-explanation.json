@@ -1,0 +1,131 @@
+{
+  "contract": "v0.3",
+  "useCase": "MTB",
+  "indexPatientId": "UNSEEN-Q",
+  "metric": "test-unseen-total",
+  "request": {
+    "metric": "test-unseen-total",
+    "preset": "DEFAULT",
+    "parameters": {
+      "ladder": 1,
+      "choice": "a",
+      "count": 2,
+      "factor": 0.5,
+      "enabled": true,
+      "tags": [],
+      "private": false,
+      "position": {
+        "x": 0.2,
+        "y": 0.8
+      }
+    },
+    "featureStates": {},
+    "minLabel": "DISTANT",
+    "limit": 50
+  },
+  "row": {
+    "patientId": "UNSEEN-P",
+    "rank": 1,
+    "label": "CLOSE",
+    "S": 0.8,
+    "C": null,
+    "explanation": {
+      "matches": [],
+      "facts": [],
+      "notes": [
+        {
+          "code": "CUSTOM_NOTE",
+          "text": "Zusätzliche Information.",
+          "tone": "INFO",
+          "inRow": true,
+          "group": null
+        }
+      ],
+      "extra": {
+        "arbitrary": {
+          "kept": true
+        }
+      }
+    },
+    "modalities": [
+      {
+        "modality": "alpha",
+        "order": 0,
+        "s": 0.8,
+        "g": 0.8,
+        "assessable": true,
+        "step": null,
+        "w": null,
+        "contribution": null,
+        "explanation": {
+          "matches": [],
+          "facts": [],
+          "notes": [
+            {
+              "code": "CUSTOM_NOTE",
+              "text": "Zusätzliche Information.",
+              "tone": "INFO",
+              "inRow": true,
+              "group": null
+            }
+          ],
+          "extra": {
+            "arbitrary": {
+              "kept": true
+            }
+          }
+        }
+      },
+      {
+        "modality": "beta",
+        "order": 1,
+        "s": null,
+        "g": null,
+        "assessable": false,
+        "step": null,
+        "w": null,
+        "contribution": null,
+        "explanation": {
+          "matches": [],
+          "facts": [],
+          "notes": [
+            {
+              "code": "CUSTOM_NOTE",
+              "text": "Zusätzliche Information.",
+              "tone": "INFO",
+              "inRow": true,
+              "group": null
+            }
+          ],
+          "extra": {
+            "arbitrary": {
+              "kept": true
+            }
+          }
+        }
+      }
+    ],
+    "summary": {
+      "ageYears": 62,
+      "ageBand": null,
+      "sex": {
+        "code": "female",
+        "display": "Weiblich"
+      },
+      "vitalStatus": {
+        "code": "alive",
+        "display": "Lebend"
+      },
+      "managingSite": null,
+      "mainDiagnosis": {
+        "code": "C34.1",
+        "display": "Bösartige Neubildung: Oberlappen (-Bronchus)"
+      },
+      "diagnoses": null,
+      "verificationStatus": null,
+      "lastRecommendation": null,
+      "bestResponse": null,
+      "genes": null
+    }
+  }
+}

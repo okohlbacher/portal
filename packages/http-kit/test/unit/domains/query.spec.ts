@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { PatientFilter, QueryBase } from '../../../src/domains';
+import type { PatientFilter, QueryBase } from '../../../src';
 import { createFakeClient } from '../../../src/testing';
 
-const query : QueryBase = {
+const query: QueryBase = {
     id: 'q-1',
     submittedAt: '2024-01-01T10:00:00Z',
     querier: 'dr-mustermann',
@@ -11,13 +11,13 @@ const query : QueryBase = {
     expiresAfter: 900,
     lastUpdate: '2024-01-01T10:05:00Z',
     peers: [{
-        site: { code: 'site-b' }, 
-        status: 'online', 
-        details: 'erreichbar', 
+        site: { code: 'site-b' },
+        status: 'online',
+        details: 'erreichbar',
     }],
 };
 
-const patientFilter : PatientFilter = {
+const patientFilter: PatientFilter = {
     gender: [{ code: 'male' }],
     ageRange: { min: 18, max: 80 },
 };
@@ -25,7 +25,6 @@ const patientFilter : PatientFilter = {
 describe('QueryAPI', () => {
     it('should read one query by id and unwrap the record', async () => {
         const client = createFakeClient({ handlers: { 'GET /mtb/queries/:id': () => query } });
-
         const response = await client.query.getOne('mtb', 'q-1');
 
         expect(client.requests[0]?.method).toBe('GET');
@@ -39,18 +38,61 @@ describe('QueryAPI', () => {
         const client = createFakeClient({ handlers: { 'GET /rd/queries/:id': () => query } });
 
         await client.query.getOne('rd', 'q-2');
-
         expect(client.requests[0]?.url).toContain('/rd/queries/q-2');
     });
 
     it('should read the patient filter of a query and unwrap the record', async () => {
         const client = createFakeClient({ handlers: { 'GET /mtb/queries/:id/filters/patient': () => patientFilter } });
-
         const response = await client.query.getPatientFilter('mtb', 'q-1');
 
         expect(client.requests[0]?.url).toContain('/mtb/queries/q-1/filters/patient');
         expect(client.requests[0]?.params).toEqual({ id: 'q-1' });
         expect(response.gender?.[0]?.code).toBe('male');
         expect(response.ageRange).toEqual({ min: 18, max: 80 });
+    });
+});
+
+describe('query directory client', () => {
+    it('creates a local session without criteria', async () => {
+        const client = createFakeClient({ handlers: { 'POST /mtb/queries': () => ({ ...query, criteria: undefined }) } });
+
+        await client.query.create('mtb', { mode: { code: 'local' } });
+        expect(client.requests[0]).toMatchObject({ method: 'POST', body: { mode: { code: 'local' } } });
+        expect(new URL(client.requests[0]!.url).pathname).toBe('/mtb/queries');
+    });
+
+    it('sends an unconfirmed pseudonym only in the POST body', async () => {
+        const client = createFakeClient();
+
+        await client.query.lookupPatient('rd', 'session', 'ZZ-SENTINEL-4711/?');
+
+        const request = client.requests[0]!;
+
+        expect(request.method).toBe('POST');
+        expect(request.body).toEqual({ id: 'ZZ-SENTINEL-4711/?' });
+        expect(new URL(request.url).pathname).toBe('/rd/queries/session/patient-matches:lookup');
+        expect(request.url).not.toContain('ZZ-SENTINEL');
+        expect(new URL(request.url).search).toBe('');
+    });
+
+    it.each(['id', '-id', 'age.value', '-age.value'])('serializes paging and sort %s', async (sort) => {
+        const client = createFakeClient();
+
+        await client.query.getPatientMatches('mtb', 'session', {
+            offset: 100,
+            limit: 50,
+            sort: { [sort.replace(/^-/, '')]: sort.startsWith('-') ? 'desc' : 'asc' },
+        });
+
+        const request = client.requests[0]!;
+        const url = new URL(request.url);
+
+        expect(request.method).toBe('GET');
+        expect(url.pathname).toBe('/mtb/queries/session/patient-matches');
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+            offset: '100',
+            limit: '50',
+            sort,
+        });
     });
 });

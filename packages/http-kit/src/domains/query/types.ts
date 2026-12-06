@@ -1,8 +1,9 @@
 import type { ObjectLiteral } from '@dnpm-dip/kit';
+import type { ResourceCollectionLoadMeta } from '../../resource';
 import type { Coding } from '../coding';
 import type { ConnectionPeer } from '../connection-peer';
-import type { PatientFilter } from '../patient';
-import type { Distribution } from '../types';
+import type { PatientFilter, PatientMatchBase } from '../patient';
+import type { Distribution, ResourceCollectionResponse } from '../types';
 import type { MinMaxRange } from '../utility';
 
 /**
@@ -37,6 +38,18 @@ export type QuerySummaryBase = {
 };
 
 export interface IQueryAPI {
+    create(useCase: string, data: QueryCreate) : Promise<QueryBase>;
+    getPatientMatches(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientMatches>;
+    lookupPatient(useCase: string, id: string, patientId: string) : Promise<QueryPatientMatches>;
     getOne(useCase: string, id: string) : Promise<QueryBase>;
     getPatientFilter(useCase: string, id: string) : Promise<PatientFilter>;
 }
+
+export type QueryCreate = {
+    mode: Coding,
+    criteria?: ObjectLiteral | null
+};
+
+export type PatientLookup = { id: string };
+
+export type QueryPatientMatches = ResourceCollectionResponse<PatientMatchBase>;

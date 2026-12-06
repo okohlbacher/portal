@@ -6,6 +6,9 @@ import {
     provideHTTPClient,
 } from '../../../src/runtime/core/http-client';
 import { createModuleClient } from '../../utils';
+import config from '@similarity-fixtures/mtb-config.json';
+import view from '@similarity-fixtures/mtb-index-patient.json';
+import result from '@similarity-fixtures/mtb-search-result.json';
 
 const Probe = defineComponent({
     setup() {
@@ -32,6 +35,28 @@ describe('mtb http-client di', () => {
 });
 
 describe('MTBAPIClient', () => {
+    it('scopes every similarity endpoint to mtb/similarity/', async () => {
+        const { client, moduleClient } = createModuleClient({
+            'GET /mtb/similarity/config': () => config,
+            'GET /mtb/similarity/patients/:id': () => view,
+            'POST /mtb/similarity/searches': () => result,
+        });
+
+        await moduleClient.similarity.getConfig();
+        await moduleClient.similarity.getIndexPatient('MTB-Q1');
+        await moduleClient.similarity.search({
+            contract: config.contract,
+            useCase: 'MTB',
+            indexPatientId: view.patientId,
+            parameters: {},
+        });
+        expect(client.requests.map((request) => new URL(request.url).pathname)).toEqual([
+            '/mtb/similarity/config',
+            '/mtb/similarity/patients/MTB-Q1',
+            '/mtb/similarity/searches',
+        ]);
+    });
+
     it('should scope the prepared-query api to the mtb use case', async () => {
         const { client, moduleClient } = createModuleClient({ 'GET /mtb/prepared-queries': () => ({ entries: [], size: 0 }) });
 

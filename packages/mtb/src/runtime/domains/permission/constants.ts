@@ -6,6 +6,7 @@
  */
 
 /**
+ * @see https://github.com/KohlbacherLab/dnpm-dip-mtb-query-service/blob/main/api/src/main/scala/de/dnpm/dip/mtb/query/api/MTBRolePermissions.scala
  * @see https://github.com/KohlbacherLab/dnpm-dip-service-base/blob/a0ff56ddc44cd582392d84f37864d7965695520c/src/main/scala/de/dnpm/dip/service/validation/ValidationPermissions.scala#L21
  * @see https://github.com/KohlbacherLab/dnpm-dip-service-base/blob/a0ff56ddc44cd582392d84f37864d7965695520c/src/main/scala/de/dnpm/dip/service/query/QueryPermissions.scala#L19
  */
@@ -18,4 +19,6 @@ export enum PermissionName {
     RESULT_SUMMARY_READ = 'mtb_result_summary_read',
     PATIENT_MATCHES_READ = 'mtb_patient_matches_read',
     PATIENT_RECORD_READ = 'mtb_patient_record_read',
+
+    SIMILARITY_SEARCH = 'mtb_similarity_search',
 }

@@ -65,10 +65,18 @@ See the [root README](../../README.md#why-the-portal) for how those plug into th
 | `…/patients` | Matching patients |
 | `/mtb/query/:id()/patients/:patientId()` | Patient record, with `diagnostics`, `follow-up`, `metadata`, `plans` |
 
+### Similar patients
+
+`/mtb/similarity/:patientId()` opens the similarity workspace. The optional `from` query parameter
+provides a back link only to same-origin `/mtb/query/` paths; other values fall back to `/mtb`.
+Entry buttons in the patient list and record appear when `GET mtb/similarity/config` succeeds and
+the patient is managed at the local site (an omitted managing site is accepted).
+
 ## Permissions
 
 | Permission | Checked by |
 |---|---|
+| `mtb_similarity_search` | The `/mtb/similarity/:patientId()` page |
 | `mtb_query_submit` | The *Suche* menu entry and the `/mtb` page |
 | `mtb_validation_infos_read`, `mtb_validation_report_read`, `mtb_validation_patient_record_read` | The *Validierungsmeldungen* menu entry (any one of the three is enough) |
 | `mtb_result_summary_read`, `mtb_patient_matches_read`, `mtb_patient_record_read` | Declared in `PermissionName`; the API enforces them, the UI does not check them |
@@ -83,6 +91,7 @@ portal accepts the global definition or the one owned by the user's realm.
 
 | Property | Methods | Paths below `API_URL` |
 |---|---|---|
+| `similarity` | `SimilarityAPI`: `getConfig`, `getIndexPatient`, `search`, `explain` | `mtb/similarity/{config,patients/:id,searches,explanations}` |
 | `query` | `submit`, `getOne`, `update` | `POST mtb/queries`, `GET`/`PUT mtb/queries/:id` |
 | | `getDiagnosisFilter`, `getTherapyImplementedFilter`, `getTherapyRecommendedFilter` | `…/:id/filters/{diagnosis,therapy,therapy-recommendation}` |
 | | `getDemographics`, `getTumorDiagnostics`, `getGeneAlterationInfos`, `getGeneAlterationDistributions`, `getMedication`, `getTherapyResponses`, `getCoarseTherapyResponses`, `getKaplanMeierStatistics` | `…/:id/demographics`, `/tumor-diagnostics`, `/gene-alterations`, `/altered-gene-distributions`, `/medication`, `/therapy-responses`, `/coarse-therapy-responses`, `/survival-statistics` |

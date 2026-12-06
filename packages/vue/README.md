@@ -60,7 +60,7 @@ all; a separate app has to install them. Styles ship as `@dnpm-dip/vue/index.css
 ### Install
 
 <p align="center">
-    <img src="./assets/install-chain.svg" alt="What install() sets up, and what has to come first. Install order: pinia, then @vuecs/core, then @authup/client-web-kit, then install(app, options) from @dnpm-dip/vue, then the module clients such as MTBAPIClient. install() registers DKVTable as the only global component. It installs the HTTP client: if one is already provided it is kept, otherwise it creates an HTTPClient for the base URL and attaches the Authup token hook. It creates the query event bus, which fires SESSION_EXPIRING five minutes before a query expires, and installs the queryFilter and querySession Pinia stores, which share that bus." width="100%" />
+    <img src="./assets/install-chain.svg" alt="What install() sets up, and what has to come first. Install order: pinia, then @vuecs/core, then @authup/client-web-kit, then install(app, options) from @dnpm-dip/vue, then the module clients such as MTBAPIClient. install() registers DKVTable as the only global component. It installs the HTTP client: if one is already provided it is kept, otherwise it creates an HTTPClient for the base URL and attaches the Authup token hook. It creates the query event bus, which fires SESSION_EXPIRING five minutes before a query expires. It installs the similarity registry and similarityWorkspace store, plus the queryFilter and querySession Pinia stores, which share that bus." width="100%" />
 </p>
 
 ```typescript
@@ -196,6 +196,10 @@ peer dependency, needed only for this entry point.
 | `provide`, `inject` | function | Provide/inject that work with an `app` or inside `setup()` |
 | `useQueryFilterStore`, `createQueryFilterStore`, `installQueryFilterStore`, `buildQueryFilterURLValue`, `buildQueryFiltersURLRecord`, `QueryFilterURLKey` | store / function | Query filter state and its URL form |
 | `useQuerySessionStore`, `createQuerySessionStore`, `installQuerySessionStore` | store | The tracked query and its expiry timers |
+| `useSimilarityWorkspaceStore`, `installSimilarityWorkspaceStore` | store / function | Similarity configuration, search, local ranking and comparison state |
+| `createSimilarityRegistry`, `injectSimilarityRegistry`, `defineSimilarityRenderer` | function | Add-on controls, aggregators and explanation renderers |
+| `SimilarityRegistry`, `SimilarityRendererKey`, `SimilarityWorkspaceSlots`, `SimilarityVariant`, `SimilarityPatientScope`, `SimilarityRowScope`, `SimilarityOverviewScope` | type | Similarity extension and slot contracts |
+| `SimilarityWorkspaceStore`, `SimilarityWorkspaceStoreDefinition`, `Comparison` | type | Workspace store and captured comparison state |
 | `createQueryEventBus`, `injectQueryEventBus`, `provideQueryEventBus`, `QueryEventBusEventName` | service | Query events (see above) |
 | `useToast` | composable | `show` and `showError` over the vuecs toast queue |
 | `createResourceCollectionManager`, `createResourceRecordManager` | function | Load, page and refresh a collection or a single record |
@@ -212,6 +216,7 @@ peer dependency, needed only for this entry point.
 | Validation | `DValidations`, `DValidationReport`, `DValidationReportCard` |
 | Charts and key/value data | `DChart`, `DChartLineKM`, `DKVChart`, `DKVChartTableSwitch`, `DKVTable`, `DKVTableEntryKey` |
 | Layout and utility | `DFact`, `DTags`, `DCommaList`, `DExpandableContent`, `DFormTabGroups`, `DLogicalOperatorSwitch`, `DCollectionTransform`, `DLoadingModal`, `DAlertError`, `DAPIClientError` |
+| Similarity | `DSimilarityWorkspace`, `DSimilarityEntryButton` |
 
 ## Notes
 
@@ -225,3 +230,79 @@ peer dependency, needed only for this entry point.
 ## License
 
 Published under [MIT License](../../LICENSE).
+
+## Similar patients workspace
+
+`DSimilarityWorkspace` takes `api`, `useCase` and `patientId`. Its `summary` slot receives
+`{ summary, variant }` for both the index patient and result patients (`variant: 'compact' | 'full'`);
+there is no separate `patient` slot. The `overview` slot receives `{ overview, counts, variant }`.
+The optional `comparison` slot receives `{ summary, candidate }`; without it, the dialog uses two full summaries.
+
+`DSimilarityEntryButton` requires `api`, `useCase` and `to`; optional props are `returnTo` (encoded into `from`),
+`managingSite` (site code or `{ code }`, or null) and `size` (`'xs' | 'sm'`, default `'sm'`). It probes configuration
+and the local site before showing the entry; omitted managing-site data permits a locally known patient.
+
+`install()` provides the similarity registry before installing the workspace store. Add-ons obtain it with
+`injectSimilarityRegistry()` and call `controls.register(kind, component)`, `aggregators.register(aggregator)`
+or `renderers.register({ metricId, version, modality }, component)`. Renderer version and modality accept `'*'`.
+Lookup tries exact version/modality, wildcard version/exact modality, exact version/wildcard modality, then
+both wildcards, always for the same metric. A null modality tries only the last two. Duplicate keys throw;
+unknown controls are read-only and missing renderers use the generic explanation view.
+`defineSimilarityRenderer(schema, component)` also falls back when `explanation.extra` fails validation.
+Register extensions in a Nuxt plugin named `dnpm:similarity-<metricId>` with `dependsOn: ['dnpm:kit']`.
+
+The descriptor supplies labels, symbols, modality icons, control options and their order. The workspace uses the following four type steps.
+
+| Step | Utility | Size / line height | Weight | Use |
+| --- | --- | --- | --- | --- |
+| Title | `text-2xl font-bold tracking-tight` | 24 / 32 px | Asap 700 | Page title |
+| Dialog title | `text-lg` | 18 / 28 px | Asap 700 | Comparison title |
+| Body | `text-sm` | 14 / 20 px | Nunito 300; pills 600 | Summaries, values, md form controls |
+| Small | `text-xs`, `section-label` | 12 / 16 px | Nunito 400; captions and counts 600 | Secondary text, headings, sm buttons |
+
+Compared numbers use `tabular-nums`, decimal commas, two decimals for unit scores, one decimal plus ` %` for percentiles and integer percentages for shares. The root sets `lang="de"` and an explicit body size.
+
+| Role | Light | Dark | Second cue |
+| --- | --- | --- | --- |
+| Page / panels | `bg-bg`, `border-border` | Same tokens | Panel border |
+| HIGH label | `bg-primary-600 text-on-primary` | `bg-primary-500 text-bg` | Descriptor symbol and word, solid pill |
+| MEDIUM label | `bg-primary-500/10 border-primary-500 text-fg` | Same tokens | Symbol and word, border |
+| LOW label | `text-fg font-semibold` | Same tokens | Symbol and word, plain |
+| NONE / unknown label | `text-fg-muted font-normal` | Same tokens | Symbol and word, regular |
+| EXACT / PARTIAL | `border-border bg-bg text-fg` | Same tokens | Equals / approximation marker |
+| Conflict | `bg-error-500/10 text-error-800` | `bg-error-500/12 text-error-200` | Warning icon and “Widerspruch:” |
+| WARN note | `text-fg`, icon `text-warning-700` | Icon `text-warning-300` | Icon and “Hinweis:” |
+| Graphics | `primary-400` | `primary-500` | Values, icon, label and stable order |
+| Score track / end | `bg-fg/10`, `bg-fg-muted` | Same tokens | Printed value and end tick |
+| Not comparable | Hatch using `--vc-color-fg-muted` | Same token | “–”, header key, accessible state |
+| Weight off | No result cell | Same | Header note, “aus” tower, “–” share |
+| Not scored | Empty track | Same | “–” and accessible “nicht bewertet” |
+| Fact not counted | `text-fg-muted` | Same | “(nicht gewertet)” when supplied |
+| MUST feature | `border-2 border-primary-500` | Same token | Lock and state words |
+| IGNORE / inactive feature | `text-fg-muted` | Same token | Strike through feature only / “nicht verglichen” |
+| Selected preset / rule | Primary solid / primary tinted border | Same tokens | Check and pressed / checked state |
+| Focus | `outline-2 outline-offset-2 outline-primary-500` | Same token | Immediate keyboard outline; radar vertices use a 2 px circle |
+| Hover / group strip | `bg-bg-muted`, primary border | Same tokens | Border or segment preview |
+| Rank flash | `bg-primary-500/10` | Same token | Live feedback |
+| Error / warning / info | vuecs semantic alert tokens | Theme mapping | Icon and message |
+
+The 10 rem radar sits below the towers, with a dashed preset outline only when customised; there is no share bar and no modality colour palette.
+
+The index summary truncates at every width; compact result summaries keep two lines below 640 px. Their titles retain the full text. Compact MTB summaries put diagnosis, response/date and vital status before recommendation and demographics; RD summaries start with diagnosis, verification and genes. Null compact facts render nothing.
+
+Row why-items start with explicitly supplied row notes, capped at 60% of the available width. Matches use text markers `= ` and `≈ `; only the last visible item can shrink, and overflow is counted as `+n weitere`. Server relation text, including a molecular partner’s ` (nicht gewertet)`, passes through unchanged. Compact fact items have no `used` member; the comparison renders that flag from full facts.
+
+The dialog `Patientenvergleich` contains a `table` with `rowgroup`, `row`, `rowheader` and `cell` roles, sticky `columnheader`s `Indexpatient` and `Vergleichsfall`, and the icon button `Schließen`. The optional `comparison` slot receives `summary` and `candidate`; the MTB/RD summaries render `variant="compare"` as one row per full fact, with the accessible marker `gleich` on equal non-null values. Without that slot, two full summaries remain available. One-sided disclosures use buttons with `aria-expanded` in their patient's column; closing restores focus to `Vergleichen`.
+
+| State | Presentation |
+| --- | --- |
+| Loading configuration | Header remains with index/control placeholders and three skeleton rows. Counts and search spinner text wait for configuration. |
+| First search | Counts placeholder, three skeleton rows and `Ähnliche Patienten werden gesucht …`; status controls disabled. |
+| Re-search | Previous rows remain; list `aria-busy="true"` and dimmed only while pending; `Ergebnis wird aktualisiert …`. |
+| Search failed without rows | Error alert `Die Suche konnte nicht ausgeführt werden.` with `Erneut suchen` inside. |
+| Search failed after a change | Same alert above retained rows, plus `Die Liste zeigt noch das Ergebnis der vorherigen Einstellungen.`; busy/dimming cleared. |
+| Empty result | Empty-state status `Kein Fall erfüllt die aktuellen Bedingungen.` with advice to relax a feature or the minimum; overview absent. |
+| Not enabled | Empty-state status `Die Suche nach ähnlichen Patienten ist an diesem Standort nicht freigeschaltet.`; no controls. |
+| Configuration error | Error alert `Die Suche nach ähnlichen Patienten ist gerade nicht erreichbar.` with `Erneut versuchen` inside; no controls. |
+
+The legend disclosure exposes `aria-expanded` and `aria-controls`. One group named `Einstellungen` contains the controls. Label-order lists mark a below-threshold first row; empty results have no list-end line. The extra “Mehr Fälle über „Anzahl“.” advice appears only at the requested limit when more cases reach the selected minimum label.

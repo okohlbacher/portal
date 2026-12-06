@@ -1,6 +1,6 @@
 <svg width="960" height="420" viewBox="0 0 960 420" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ic-title ic-desc" class="ic-root">
 <title id="ic-title">What install() sets up, and what has to come first</title>
-<desc id="ic-desc">Install order: pinia, then @vuecs/core, then @authup/client-web-kit, then install(app, options) from @dnpm-dip/vue, then the module clients such as MTBAPIClient. install() registers DKVTable as the only global component. It installs the HTTP client: if one is already provided it is kept, otherwise it creates an HTTPClient for the base URL and attaches the Authup token hook. It creates the query event bus, which fires SESSION_EXPIRING five minutes before a query expires, and installs the queryFilter and querySession Pinia stores, which share that bus.</desc>
+<desc id="ic-desc">Install order: pinia, then @vuecs/core, then @authup/client-web-kit, then install(app, options) from @dnpm-dip/vue, then the module clients such as MTBAPIClient. install() registers DKVTable as the only global component. It installs the HTTP client: if one is already provided it is kept, otherwise it creates an HTTPClient for the base URL and attaches the Authup token hook. It creates the query event bus, which fires SESSION_EXPIRING five minutes before a query expires. It installs the similarity registry and similarityWorkspace store, plus the queryFilter and querySession Pinia stores, which share that bus.</desc>
 <style>
     .ic-root {
         --panel: #F7F6F7; --card: #FFFFFF; --edge: #DAD4D8; --ink: #2B2F36; --muted: #646973; --line: #8F8A8E;
@@ -48,7 +48,7 @@
 <circle cx="52" cy="101" r="10" class="ic-badge"/>
 <text x="52" y="105" class="ic-badge-t" text-anchor="middle">1</text>
 <text x="68" y="106" class="ic-m">pinia</text>
-<text x="48" y="130" class="ic-t ic-sub">stores need an app</text>
+<text x="48" y="130" class="ic-t ic-sub">store context</text>
 <path d="M156 111 H169" class="ic-ln" marker-end="url(#ic-a)"/>
 <rect x="170" y="80" width="150" height="62" rx="10" class="ic-b-neutral" stroke-width="1.2"/>
 <circle cx="190" cy="101" r="10" class="ic-badge"/>
@@ -96,8 +96,10 @@
 <text x="500" y="318" class="ic-t ic-sub">5 min before expiry</text>
 <path d="M690 300 H701" class="ic-ln-mauve" marker-end="url(#ic-a-mauve)"/>
 <rect x="702" y="220" width="206" height="160" rx="10" class="ic-b-neutral" stroke-width="1.2"/>
-<text x="718" y="248" class="ic-t ic-h2">Pinia stores</text>
+<text x="718" y="248" class="ic-t ic-h2">Registry + stores</text>
 <text x="718" y="276" class="ic-m">queryFilter</text>
 <text x="718" y="297" class="ic-m">querySession</text>
-<text x="718" y="318" class="ic-t ic-sub">both share the bus</text>
+<text x="718" y="318" class="ic-t ic-sub">query stores share bus</text>
+<text x="718" y="342" class="ic-m">similarity registry</text>
+<text x="718" y="364" class="ic-m">similarityWorkspace</text>
 </svg>

@@ -112,6 +112,19 @@ search('BRAF');
 const copy = clone({ criteria: { diagnoses: [] } });
 ```
 
+### Similarity ranking
+
+`effectiveProfile` merges preset defaults with visible parameter overrides and canonical feature states;
+pass the configured default limit or the applied limit. Patient-dependent defaults come from the server.
+`buildSearchRequest` sends only overrides to the preset, omitting hidden parameters and ON feature states.
+`buildExplanationRequest` adds the displayed candidate and any locally changed weights to the applied request.
+`rerank` re-aggregates a result pool, filters by minimum label, sorts and renumbers ranks without changing labels or evidence.
+
+`createAggregatorRegistry()` includes `WEIGHTED_SUM`. An add-on calls `registry.register(aggregator)` with an
+`IAggregator` implementing `kind`, `aggregate`, `needsRequery` and optionally `bound`; duplicate kinds throw.
+For Vue add-ons, register on `injectSimilarityRegistry().aggregators` so the workspace uses the same registry.
+Ranking stays framework-free here, using structural subsets of the HTTP transport types.
+
 ## API
 
 | Export | Kind | Purpose |
@@ -127,6 +140,8 @@ const copy = clone({ criteria: { diagnoses: [] } });
 | `hslToRgb(hsl)` | function | Converts `{ h, s, l }` with every channel in `0…1` to `RGB` |
 | `generateRandomColorTuple(slices = 6)` | function | A dark and a light colour from a random hue section, for gradient pairs |
 | `ObjectLiteral`, `URLQueryRecord`, `URlQueryRecordScalarValue`, `RGB`, `HSL` | type | Types used by the functions above |
+| `effectiveProfile`, `buildSearchRequest`, `buildExplanationRequest`, `rerank` | function | Similarity profiles, requests and local pool ranking |
+| `createAggregatorRegistry`, `weightedSumAggregator`, `IAggregator`, `IAggregatorRegistry` | function / object / interface | Similarity aggregation extensions |
 
 ## Notes
 

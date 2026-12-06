@@ -6,3 +6,4 @@ export * from './is-object';
 export * from './template';
 export * from './types';
 export * from './url-query';
+export * from './similarity';

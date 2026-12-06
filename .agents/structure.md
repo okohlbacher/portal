@@ -102,7 +102,7 @@ packages/vue/src/
 ├── composables/           — Vue 3 composition functions (e.g. toast)
 ├── core/                  — HTTP client DI (inject/provide), error handling, layout, resource helpers
 ├── services/               — Query event bus and similar app services
-├── stores/                — Pinia stores (query-filter, query-session)
+├── stores/                — Pinia stores (query-filter, query-session, similarity-workspace)
 ├── testing/                — mountComponent mount harness (`./testing` export)
 ├── utils/                  — Utility functions
 ├── install.ts             — Nuxt/Vue plugin install()

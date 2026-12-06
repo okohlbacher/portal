@@ -90,6 +90,10 @@ grep -rnE "from '(vue|pinia|@vuecs/|@authup/client-web-kit|vue-chartjs|chart\.js
 
 A clean run prints nothing.
 
+Similarity ranking remains in `kit` with structural transport subsets; `http-kit` supplies zod-inferred types
+and schemas with zod as a runtime dependency, and the `vue` similarity-workspace store performs HTTP calls
+and response validation. Similarity pages use `<script setup>`, page-level permissions and semantic theme tokens.
+
 `vue` may *import* another package's types (e.g. from `@authup/client-web-kit`)
 but must never *re-export* them. Re-exporting the same named type from two
 packages makes a mechanical import rewrite (e.g. a future package split)

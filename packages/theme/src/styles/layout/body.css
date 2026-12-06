@@ -92,7 +92,8 @@ h5.title:before {
 .page-content {
     padding: 15px 15px 40px;
     position: relative;
-    overflow-x: hidden;
+    /* clip avoids the scroll container created by hidden, allowing position: sticky in pages to engage. */
+    overflow-x: clip;
     width: 100%;
     background: var(--vc-color-bg);
 }

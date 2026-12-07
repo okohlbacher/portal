@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { IQueryAPI, PatientMatchBase } from '@dnpm-dip/http-kit';
+import type { IQueryAPI, PatientDirectoryEntry } from '@dnpm-dip/http-kit';
 import { VCButton } from '@vuecs/button';
 import { VCAlert, VCEmptyState } from '@vuecs/elements';
 import { VCFormInput } from '@vuecs/forms';
@@ -19,6 +19,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { injectHTTPClient } from '../../../core';
 import { usePatientDirectoryStore, useQuerySessionStore } from '../../../stores';
 import DPatientDirectoryRow from './DPatientDirectoryRow.vue';
+import DPatientDirectoryDenied from './DPatientDirectoryDenied.vue';
 
 const props = withDefaults(defineProps<{
     useCase: string,
@@ -26,7 +27,7 @@ const props = withDefaults(defineProps<{
     hasPermission?: boolean
 }>(), { hasPermission: true });
 
-defineSlots<{ actions?: (scope: { match: PatientMatchBase, returnTo: string }) => unknown }>();
+defineSlots<{ actions?: (scope: { match: PatientDirectoryEntry, returnTo: string }) => unknown }>();
 
 const http = injectHTTPClient();
 const store = usePatientDirectoryStore();
@@ -35,7 +36,44 @@ const route = useRoute();
 const routeName = route.name;
 const router = useRouter();
 const api = computed(() => props.api ?? http.query);
-const sorts = ['id', '-id', 'age.value', '-age.value'];
+const sorts = ['id', '-id', 'age', '-age', 'mainDiagnosis', '-mainDiagnosis', 'lastBoardDecision', '-lastBoardDecision'];
+const columns = computed(() => [
+    {
+        key: 'id',
+        label: 'Pseudonym',
+        sortable: true,
+    },
+    {
+        key: 'age',
+        label: 'Alter',
+        sortable: true,
+    },
+    {
+        key: 'gender',
+        label: 'Geschlecht',
+        sortable: false,
+    },
+    {
+        key: 'vitalStatus',
+        label: 'Vitalstatus',
+        sortable: false,
+    },
+    {
+        key: 'mainDiagnosis',
+        label: props.useCase === 'rd' ? 'Diagnose' : 'Hauptdiagnose',
+        sortable: true,
+    },
+    {
+        key: 'lastBoardDecision',
+        label: 'Letzter Beschluss',
+        sortable: true,
+    },
+    {
+        key: 'actions',
+        label: 'Aktionen',
+        sortable: false,
+    },
+]);
 const page = computed(() => {
     const raw = route.query.page;
     const value = typeof raw === 'string' && /^[1-9]\d*$/.test(raw) ? Number(raw) : 1;
@@ -48,18 +86,21 @@ const queryId = computed(() => store.sessions[props.useCase]?.queryId);
 const denied = ref(false);
 const noPermission = computed(() => !props.hasPermission || denied.value);
 const empty = computed(() => store.sessions[props.useCase] === null);
-const rows = ref<PatientMatchBase[]>([]);
+const rows = ref<PatientDirectoryEntry[]>([]);
 const total = ref(0);
 const loading = ref(true);
 const listError = ref(false);
 const input = ref('');
-const hit = ref<PatientMatchBase | null>(null);
+const hits = ref<PatientDirectoryEntry[]>([]);
+const hitCount = ref(0);
+const hitText = computed(() => hitCount.value > 10 ? 'Mehr als 10 Treffer' : `${hits.value.length} Treffer`);
 const miss = ref(false);
 const searching = ref(false);
 const lookupError = ref(false);
 const tooLong = ref(false);
 const panel = ref<HTMLElement>();
 const hitBlock = ref<HTMLElement>();
+const hitHeading = ref<HTMLElement>();
 const inputId = `patient-directory-${props.useCase}`;
 let lookupVersion = 0;
 let listVersion = 0;
@@ -78,7 +119,8 @@ function focusInput(select = false) {
 
 function clearResult() {
     lookupVersion++;
-    hit.value = null;
+    hits.value = [];
+    hitCount.value = 0;
     miss.value = false;
     lookupError.value = false;
 }
@@ -108,7 +150,7 @@ async function load() {
     const order = sort.value;
 
     try {
-        const result = await store.getPatientMatches(props.useCase, {
+        const result = await store.getDirectory(props.useCase, {
             offset: (requestedPage - 1) * 50,
             limit: 50,
             sort: { [order.replace(/^-/, '')]: order.startsWith('-') ? 'desc' : 'asc' },
@@ -182,16 +224,19 @@ async function lookup() {
             return;
         }
 
-        hit.value = result.entries[0] ?? null;
-        miss.value = !hit.value;
+        hits.value = result.entries;
+        hitCount.value = result.size ?? result.entries.length;
+        miss.value = !hits.value.length;
         await nextTick();
 
         if (version !== lookupVersion || disposed) {
             return;
         }
 
-        if (hit.value) {
+        if (hits.value.length === 1 && hits.value[0]!.id.length === value.length) {
             hitBlock.value?.querySelector<HTMLElement>('a')?.focus();
+        } else if (hits.value.length) {
+            hitHeading.value?.focus();
         } else {
             focusInput(true);
         }
@@ -205,11 +250,11 @@ async function lookup() {
     }
 }
 
-function recordURL(match: PatientMatchBase) {
+function recordURL(match: PatientDirectoryEntry) {
     return `/${props.useCase}/query/${queryId.value}/patients/${encodeURIComponent(match.id)}?from=${encodeURIComponent(returnTo.value)}`;
 }
 
-async function openPatient(event: MouseEvent, match: PatientMatchBase) {
+async function openPatient(event: MouseEvent, match: PatientDirectoryEntry) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) {
         return;
     }
@@ -279,24 +324,12 @@ onBeforeUnmount(() => {
 <template>
     <div
         lang="de"
-        class="min-w-0 text-sm text-fg patient-directory"
+        class="contain-inline-size text-sm text-fg patient-directory"
     >
-        <VCEmptyState v-if="noPermission">
-            <template #icon>
-                <VCIcon
-                    name="fa6-solid:lock"
-                    aria-hidden="true"
-                />
-            </template>
-            <h2 class="text-sm font-semibold">
-                Keine Berechtigung für „Eigene Fälle“
-            </h2>
-            <p>
-                Benötigt werden die Rollen „{{ useCase.toUpperCase() }}: Eigene Fälle“ und
-                „{{ useCase.toUpperCase() }}: Privilegierte Rechte Such-Modul“.
-                Bitte wenden Sie sich an die Administration Ihres Standorts.
-            </p>
-        </VCEmptyState>
+        <DPatientDirectoryDenied
+            v-if="noPermission"
+            :use-case="useCase"
+        />
         <VCEmptyState v-else-if="empty">
             <template #icon>
                 <VCIcon
@@ -378,8 +411,8 @@ onBeforeUnmount(() => {
                             :id="`${inputId}-hint`"
                             class="mb-0 mt-2 text-xs text-fg-muted"
                         >
-                            Das vollständige Pseudonym, das der Standort an DNPM:DIP übermittelt,
-                            nicht Name oder Patientennummer der Klinik. Groß- und Kleinschreibung zählen.
+                            Das Pseudonym, das der Standort an DNPM:DIP übermittelt: vollständig oder mindestens seine ersten 8 Zeichen.
+                            Nicht Name oder Patientennummer der Klinik. Groß- und Kleinschreibung spielen keine Rolle.
                         </p>
                         <p
                             v-if="tooLong"
@@ -393,13 +426,16 @@ onBeforeUnmount(() => {
                         class="sr-only"
                         aria-live="polite"
                     >
-                        {{ hit ? '1 Treffer' : miss ? 'Kein Treffer' : '' }}
+                        {{ hits.length ? hitText : miss ? 'Kein Treffer' : '' }}
                     </p>
                     <p
                         v-if="miss"
                         class="mb-0 mt-2"
                     >
                         Kein Patient mit diesem Pseudonym im Suchmodul dieses Standorts.
+                        <template v-if="input.trim().length < 8">
+                            Für eine Suche nach dem Anfang eines Pseudonyms sind mindestens 8 Zeichen nötig.
+                        </template>
                     </p>
                     <VCAlert
                         v-if="lookupError"
@@ -421,41 +457,79 @@ onBeforeUnmount(() => {
                     </VCAlert>
                 </div>
                 <div
-                    v-if="hit"
+                    v-if="hits.length"
                     ref="hitBlock"
                     class="border-t border-border py-2"
                 >
-                    <h2 class="section-label px-3">
+                    <h2
+                        ref="hitHeading"
+                        tabindex="-1"
+                        class="section-label px-3"
+                    >
                         Treffer
                     </h2>
-                    <DPatientDirectoryRow
-                        :match="hit"
-                        :return-to="returnTo"
-                        stacked
+                    <p class="px-3">
+                        {{ hitCount > 10 ? 'Mehr als 10 Treffer. Die ersten 10 werden angezeigt; weitere Zeichen grenzen die Suche ein.' : hitText }}
+                    </p>
+                    <div
+                        role="table"
+                        aria-label="Treffer"
+                        class="xl:grid
+                            xl:grid-cols-[minmax(19rem,max-content)_4rem_5.5rem_5.5rem_minmax(7.25rem,1fr)_5.5rem_minmax(min-content,auto)]"
                     >
-                        <template #open>
-                            <VCButton
-                                as="a"
-                                :href="recordURL(hit)"
-                                size="sm"
-                                color="neutral"
-                                variant="soft"
-                                @click="openPatient($event, hit)"
+                        <div
+                            role="rowgroup"
+                            class="xl:contents"
+                        >
+                            <div
+                                role="row"
+                                class="sr-only xl:not-sr-only xl:col-span-full xl:grid xl:grid-cols-subgrid xl:items-center xl:gap-3 xl:px-3 xl:py-1"
                             >
-                                <VCIcon
-                                    name="fa6-solid:arrow-right"
-                                    aria-hidden="true"
-                                    class="me-1"
-                                />Patient öffnen
-                            </VCButton>
-                        </template>
-                        <template #actions="scope">
-                            <slot
-                                name="actions"
-                                v-bind="scope"
-                            />
-                        </template>
-                    </DPatientDirectoryRow>
+                                <div
+                                    v-for="column in columns"
+                                    :key="column.key"
+                                    role="columnheader"
+                                    :class="{ 'sr-only': column.key === 'actions', 'xl:text-right': column.key === 'age' }"
+                                >
+                                    {{ column.label }}
+                                </div>
+                            </div>
+                        </div>
+                        <div
+                            role="rowgroup"
+                            class="xl:contents"
+                        >
+                            <DPatientDirectoryRow
+                                v-for="match in hits"
+                                :key="match.id"
+                                :match="match"
+                                :return-to="returnTo"
+                            >
+                                <template #open>
+                                    <VCButton
+                                        as="a"
+                                        :href="recordURL(match)"
+                                        size="sm"
+                                        color="neutral"
+                                        variant="soft"
+                                        @click="openPatient($event, match)"
+                                    >
+                                        <VCIcon
+                                            name="fa6-solid:arrow-right"
+                                            aria-hidden="true"
+                                            class="me-1"
+                                        />Patient öffnen
+                                    </VCButton>
+                                </template>
+                                <template #actions="scope">
+                                    <slot
+                                        name="actions"
+                                        v-bind="scope"
+                                    />
+                                </template>
+                            </DPatientDirectoryRow>
+                        </div>
+                    </div>
                 </div>
             </section>
             <section
@@ -496,82 +570,57 @@ onBeforeUnmount(() => {
                     role="table"
                     aria-label="Patienten des Standorts"
                     :aria-busy="loading"
-                    class="rounded-md border border-border bg-bg md:grid md:grid-cols-[minmax(0,1fr)_4rem_7rem_7rem_minmax(0,auto)]"
+                    class="rounded-md border border-border bg-bg xl:grid
+                        xl:grid-cols-[minmax(19rem,max-content)_4rem_5.5rem_5.5rem_minmax(7.25rem,1fr)_5.5rem_minmax(min-content,auto)]"
                     :class="{ 'opacity-60': loading && rows.length }"
                 >
                     <div
                         role="rowgroup"
-                        class="md:contents"
+                        class="xl:contents"
                     >
                         <div
                             role="row"
-                            class="grid grid-cols-2 items-center gap-3 px-3 py-1 md:col-span-full md:grid-cols-subgrid"
+                            class="grid grid-cols-2 items-center gap-3 px-3 py-1 xl:col-span-full xl:grid-cols-subgrid"
                         >
                             <div
+                                v-for="column in columns"
+                                :key="column.key"
                                 role="columnheader"
-                                :aria-sort="ariaSort('id')"
+                                :aria-sort="column.sortable ? ariaSort(column.key) : undefined"
+                                :class="[
+                                    column.key === 'actions' ? 'sr-only' : !column.sortable ? 'sr-only xl:not-sr-only' : '',
+                                    { 'xl:text-right': column.key === 'age' },
+                                ]"
                             >
                                 <button
+                                    v-if="column.sortable"
                                     type="button"
-                                    class="min-h-6 min-w-6 text-sm font-semibold"
-                                    @click="toggleSort('id')"
+                                    class="min-h-6 min-w-6 text-left text-sm font-semibold"
+                                    @click="toggleSort(column.key)"
                                 >
-                                    Pseudonym
+                                    {{ column.label }}
                                     <VCIcon
-                                        v-if="sort.endsWith('id')"
+                                        v-if="sort.replace(/^-/, '') === column.key"
                                         :name="sort.startsWith('-') ? 'fa6-solid:arrow-down' : 'fa6-solid:arrow-up'"
                                         aria-hidden="true"
                                     />
                                 </button>
-                            </div>
-                            <div
-                                role="columnheader"
-                                :aria-sort="ariaSort('age.value')"
-                                class="md:text-right"
-                            >
-                                <button
-                                    type="button"
-                                    class="min-h-6 min-w-6 text-sm font-semibold"
-                                    @click="toggleSort('age.value')"
-                                >
-                                    Alter
-                                    <VCIcon
-                                        v-if="sort.endsWith('age.value')"
-                                        :name="sort.startsWith('-') ? 'fa6-solid:arrow-down' : 'fa6-solid:arrow-up'"
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                            </div>
-                            <div
-                                role="columnheader"
-                                class="sr-only md:not-sr-only"
-                            >
-                                Geschlecht
-                            </div>
-                            <div
-                                role="columnheader"
-                                class="sr-only md:not-sr-only"
-                            >
-                                Vitalstatus
-                            </div>
-                            <div
-                                role="columnheader"
-                                class="sr-only"
-                            >
-                                Aktionen
+                                <template v-else>
+                                    {{ column.label }}
+                                </template>
                             </div>
                         </div>
                     </div>
                     <div
                         role="rowgroup"
-                        class="md:contents"
+                        class="xl:contents"
                     >
                         <template v-if="loading && !rows.length">
                             <div
                                 v-for="n in 5"
                                 :key="n"
                                 role="row"
-                                class="h-10 border-t border-border px-3 py-2 md:col-span-full"
+                                class="h-10 border-t border-border px-3 py-2 xl:col-span-full"
                             >
                                 <div role="cell">
                                     <VCPlaceholder
@@ -637,7 +686,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.patient-directory :deep(:is(button, a, input):focus-visible) {
+.patient-directory :deep(:is(button, a, input, h2):focus-visible) {
     outline: 2px solid var(--vc-color-primary-500);
     outline-offset: 2px;
     box-shadow: none;

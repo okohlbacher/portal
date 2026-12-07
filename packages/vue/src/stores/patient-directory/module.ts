@@ -1,7 +1,7 @@
 import type {
     IQueryAPI,
     QueryBase,
-    QueryPatientMatches,
+    QueryPatientDirectory,
     ResourceCollectionLoadMeta,
 } from '@dnpm-dip/http-kit';
 import { isClientError } from 'hapic';
@@ -56,7 +56,10 @@ export const usePatientDirectoryStore = defineStore('patientDirectory', () => {
         const running = pending.get(uc);
 
         if (running) {
-            return running;
+            const previousId = sessions.value[uc]?.queryId;
+            const session = await running;
+
+            return renew && session && session.id === previousId ? ensureSession(uc, client, true) : session;
         }
 
         const version = generation;
@@ -91,7 +94,7 @@ export const usePatientDirectoryStore = defineStore('patientDirectory', () => {
         }
     }
 
-    async function run(uc: string, client: IQueryAPI, call: (id: string) => Promise<QueryPatientMatches>) {
+    async function run(uc: string, client: IQueryAPI, call: (id: string) => Promise<QueryPatientDirectory>) {
         let session = await ensureSession(uc, client);
 
         if (!session) {
@@ -111,21 +114,16 @@ export const usePatientDirectoryStore = defineStore('patientDirectory', () => {
         }
     }
 
-    function getPatientMatches(uc: string, meta: ResourceCollectionLoadMeta, client: IQueryAPI = api) {
-        return run(uc, client, (id) => client.getPatientMatches(uc, id, meta));
+    function getDirectory(uc: string, meta: ResourceCollectionLoadMeta, client: IQueryAPI = api) {
+        return run(uc, client, (id) => client.getPatientDirectory(uc, id, meta));
     }
 
-    async function lookupPatient(uc: string, patientId: string, client: IQueryAPI = api) {
-        let result = await run(uc, client, (id) => client.lookupPatient(uc, id, patientId));
+    async function lookupPatient(uc: string, patientId: string, client: IQueryAPI = api, exact?: boolean) {
         const held = sessions.value[uc];
+        const stale = !!held && Date.now() - Date.parse(held.submittedAt) > 60_000;
+        const session = await ensureSession(uc, client, stale);
 
-        if (!result.entries.length && held && Date.now() - Date.parse(held.submittedAt) > 60_000) {
-            const session = await ensureSession(uc, client, true);
-
-            result = session ? await client.lookupPatient(uc, session.id, patientId) : { entries: [], size: 0 };
-        }
-
-        return result;
+        return session ? client.lookupPatient(uc, session.id, patientId, exact) : { entries: [], size: 0 };
     }
 
     function reset() {
@@ -143,7 +141,7 @@ export const usePatientDirectoryStore = defineStore('patientDirectory', () => {
     return {
         sessions,
         ensureSession,
-        getPatientMatches,
+        getDirectory,
         lookupPatient,
         reset,
     };

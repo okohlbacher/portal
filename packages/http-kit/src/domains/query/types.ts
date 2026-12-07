@@ -39,8 +39,8 @@ export type QuerySummaryBase = {
 
 export interface IQueryAPI {
     create(useCase: string, data: QueryCreate) : Promise<QueryBase>;
-    getPatientMatches(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientMatches>;
-    lookupPatient(useCase: string, id: string, patientId: string) : Promise<QueryPatientMatches>;
+    getPatientDirectory(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientDirectory>;
+    lookupPatient(useCase: string, id: string, patientId: string, exact?: boolean) : Promise<QueryPatientDirectory>;
     getOne(useCase: string, id: string) : Promise<QueryBase>;
     getPatientFilter(useCase: string, id: string) : Promise<PatientFilter>;
 }
@@ -50,6 +50,11 @@ export type QueryCreate = {
     criteria?: ObjectLiteral | null
 };
 
-export type PatientLookup = { id: string };
+export type PatientLookup = { id: string, exact?: boolean };
 
-export type QueryPatientMatches = ResourceCollectionResponse<PatientMatchBase>;
+export type PatientDirectoryEntry = PatientMatchBase & {
+    mainDiagnosis?: Coding,
+    lastBoardDecision?: string
+};
+
+export type QueryPatientDirectory = ResourceCollectionResponse<PatientDirectoryEntry>;

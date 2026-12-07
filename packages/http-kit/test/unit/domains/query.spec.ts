@@ -70,15 +70,25 @@ describe('query directory client', () => {
 
         expect(request.method).toBe('POST');
         expect(request.body).toEqual({ id: 'ZZ-SENTINEL-4711/?' });
-        expect(new URL(request.url).pathname).toBe('/rd/queries/session/patient-matches:lookup');
+        expect(new URL(request.url).pathname).toBe('/rd/queries/session/patient-directory:lookup');
         expect(request.url).not.toContain('ZZ-SENTINEL');
         expect(new URL(request.url).search).toBe('');
     });
 
-    it.each(['id', '-id', 'age.value', '-age.value'])('serializes paging and sort %s', async (sort) => {
+    it.each([true, false])('sends optional exact mode %s only in the lookup body', async (exact) => {
         const client = createFakeClient();
 
-        await client.query.getPatientMatches('mtb', 'session', {
+        await client.query.lookupPatient('mtb', 'session', 'Case #1', exact);
+        expect(client.requests[0]?.body).toEqual({ id: 'Case #1', exact });
+        expect(client.requests[0]?.method).toBe('POST');
+        expect(new URL(client.requests[0]!.url).search).toBe('');
+        expect(new URL(client.requests[0]!.url).pathname).toBe('/mtb/queries/session/patient-directory:lookup');
+    });
+
+    it.each(['id', '-id', 'age', '-age', 'mainDiagnosis', '-mainDiagnosis', 'lastBoardDecision', '-lastBoardDecision'])('serializes paging and sort %s', async (sort) => {
+        const client = createFakeClient();
+
+        await client.query.getPatientDirectory('mtb', 'session', {
             offset: 100,
             limit: 50,
             sort: { [sort.replace(/^-/, '')]: sort.startsWith('-') ? 'desc' : 'asc' },
@@ -88,7 +98,7 @@ describe('query directory client', () => {
         const url = new URL(request.url);
 
         expect(request.method).toBe('GET');
-        expect(url.pathname).toBe('/mtb/queries/session/patient-matches');
+        expect(url.pathname).toBe('/mtb/queries/session/patient-directory');
         expect(Object.fromEntries(url.searchParams)).toEqual({
             offset: '100',
             limit: '50',

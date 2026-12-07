@@ -7,7 +7,7 @@ import type {
     PatientLookup,
     QueryBase,
     QueryCreate,
-    QueryPatientMatches,
+    QueryPatientDirectory,
 } from './types';
 
 export class QueryAPI extends BaseAPI implements IQueryAPI {
@@ -17,15 +17,15 @@ export class QueryAPI extends BaseAPI implements IQueryAPI {
         return response.data;
     }
 
-    async getPatientMatches(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientMatches> {
-        const response = await this.client.get(`${useCase}/queries/${id}/patient-matches${stringifyResourceCollectionMeta(meta)}`);
+    async getPatientDirectory(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientDirectory> {
+        const response = await this.client.get(`${useCase}/queries/${id}/patient-directory${stringifyResourceCollectionMeta(meta)}`);
 
         return response.data;
     }
 
-    async lookupPatient(useCase: string, id: string, patientId: string) : Promise<QueryPatientMatches> {
-        const data: PatientLookup = { id: patientId };
-        const response = await this.client.post(`${useCase}/queries/${id}/patient-matches:lookup`, data);
+    async lookupPatient(useCase: string, id: string, patientId: string, exact?: boolean) : Promise<QueryPatientDirectory> {
+        const data: PatientLookup = { id: patientId, ...(exact === undefined ? {} : { exact }) };
+        const response = await this.client.post(`${useCase}/queries/${id}/patient-directory:lookup`, data);
 
         return response.data;
     }

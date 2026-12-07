@@ -31,7 +31,7 @@ async function setup(directory: boolean, record: boolean, settled = ref(true)) {
         routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
     });
 
-    await router.push('/mtb/patients?page=2&sort=-age.value');
+    await router.push('/mtb/patients?page=2&sort=-age');
 
     const mounted = mountComponent(Page, {}, {
         'POST /mtb/queries': () => ({
@@ -43,7 +43,7 @@ async function setup(directory: boolean, record: boolean, settled = ref(true)) {
             peers: [],
             querier: 'tester',
         }),
-        'GET /mtb/queries/directory/patient-matches': () => ({
+        'GET /mtb/queries/directory/patient-directory': () => ({
             size: 100,
             entries: [{
                 id: 'PSN/A',
@@ -124,7 +124,7 @@ it('loads the shared directory and supplies similarity actions with its return d
     expect(button.props()).toMatchObject({
         useCase: 'MTB',
         to: '/mtb/similarity/PSN%2FA',
-        returnTo: '/mtb/patients?page=2&sort=-age.value',
+        returnTo: '/mtb/patients?page=2&sort=-age',
         size: 'sm',
         managingSite: { code: 'own' },
     });

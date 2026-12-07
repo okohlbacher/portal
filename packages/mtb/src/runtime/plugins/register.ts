@@ -43,6 +43,7 @@ export default defineNuxtPlugin({
                         name: 'Eigene Fälle',
                         icon: 'fa6-solid:users',
                         url: 'patients',
+                        activeMatch: '/mtb/patients',
                         meta: {
                             [PageMetaKey.REQUIRED_PERMISSIONS]: [
                                 PermissionName.PATIENT_DIRECTORY_READ,

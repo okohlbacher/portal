@@ -156,10 +156,10 @@ describe('mtb QueryAPI', () => {
         expect(client.requests[0]?.url).toContain('/mtb/queries/q-1/filters/therapy-recommendation');
     });
 
-    it('should address the patient-record endpoint with both ids', async () => {
+    it.each(['p-1', 'PSN /#A'])('should address the patient-record endpoint with encoded patient id %s', async (patientId) => {
         const record : PatientRecord = {
             patient: {
-                id: 'p-1',
+                id: patientId,
                 gender: { code: 'male' },
                 birthDate: '1980-01-01',
             },
@@ -171,10 +171,11 @@ describe('mtb QueryAPI', () => {
 
         const { client, moduleClient } = createModuleClient({ 'GET /mtb/queries/:queryId/patient-record/:patientId': () => record });
 
-        await moduleClient.query.getPatientRecord('q-1', 'p-1');
+        await moduleClient.query.getPatientRecord('q-1', patientId);
 
-        expect(client.requests[0]?.url).toContain('/mtb/queries/q-1/patient-record/p-1');
-        expect(client.requests[0]?.params).toEqual({ queryId: 'q-1', patientId: 'p-1' });
+        expect(client.requests[0]?.method).toBe('GET');
+        expect(client.requests[0]?.url).toContain(`/mtb/queries/q-1/patient-record/${patientId === 'p-1' ? 'p-1' : 'PSN%20%2F%23A'}`);
+        expect(client.requests[0]?.params).toEqual({ queryId: 'q-1', patientId: patientId === 'p-1' ? 'p-1' : 'PSN%20%2F%23A' });
     });
 
     it('should address the therapy-responses endpoint with collection meta', async () => {

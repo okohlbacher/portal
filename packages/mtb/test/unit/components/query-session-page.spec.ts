@@ -38,7 +38,7 @@ it.each([401, 404])('redirects a failed session load inside the captured Nuxt co
     nuxt.navigateTo.mockImplementation(() => {
         expect(insideContext).toBe(true);
     });
-    vi.spyOn(nuxt, 'useRoute').mockReturnValue({ params: { id: 'expired-session' } } as never);
+    vi.spyOn(nuxt, 'useRoute').mockReturnValue({ params: { id: 'expired-session' }, query: {} } as never);
 
     let setupResult: Promise<unknown>;
     const Subject = defineComponent({

@@ -92,7 +92,7 @@ export class QueryAPI extends BaseAPI implements IQueryAPI {
     }
 
     async getPatientRecord(queryId: string, patientId: string) : Promise<PatientRecord> {
-        const response = await this.client.get(`mtb/queries/${queryId}/patient-record/${patientId}`);
+        const response = await this.client.get(`mtb/queries/${queryId}/patient-record/${encodeURIComponent(patientId)}`);
 
         return response.data;
     }

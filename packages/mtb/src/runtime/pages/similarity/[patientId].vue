@@ -2,7 +2,7 @@
 import { computed, resolveComponent } from 'vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
-import { DSimilarityWorkspace, PageMetaKey } from '@dnpm-dip/vue';
+import { DSimilarityWorkspace, PageMetaKey, getPatientDirectoryFrom } from '@dnpm-dip/vue';
 import { definePageMeta, useRoute } from '#imports';
 import { injectHTTPClient } from '../../core/http-client';
 import { PermissionName } from '../../domains';
@@ -20,11 +20,17 @@ const route = useRoute();
 const origin = typeof window === 'undefined' ? 'http://portal.local' : window.location.origin;
 const NuxtLink = resolveComponent('NuxtLink');
 const backLink = computed(() => {
+    const directoryFrom = getPatientDirectoryFrom(route.query.from, 'mtb', origin);
+
+    if (directoryFrom) {
+        return directoryFrom;
+    }
+
     if (typeof route.query.from === 'string') {
         try {
             const url = new URL(route.query.from, origin);
 
-            if (url.origin === origin && (url.pathname.startsWith('/mtb/query/') || url.pathname === '/mtb/patients')) {
+            if (url.origin === origin && url.pathname.startsWith('/mtb/query/')) {
                 return url.pathname + url.search + url.hash;
             }
         } catch {

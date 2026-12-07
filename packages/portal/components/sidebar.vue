@@ -74,7 +74,9 @@ export default defineNuxtComponent({
                                     name="fa6-solid:clock"
                                     class="pr-1"
                                 /> Die Sitzung erneuert sich in
-                                <span class="text-success-600">{{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)</span>.
+                                <span class="text-success-600 dark:text-success-400">
+                                    {{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)
+                                </span>.
                             </template>
                         </VCCountdown>
                     </span>

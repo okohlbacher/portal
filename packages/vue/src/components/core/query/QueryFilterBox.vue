@@ -51,7 +51,7 @@ export default defineComponent({
         <div class="flex flex-col gap-2">
             <div class="flex flex-row items-center">
                 <div>
-                    <h6 class="text-fg-muted mb-0">
+                    <h6 class="text-fg-muted dark:text-fg-muted! mb-0">
                         <slot name="title">
                             Filter
                         </slot>

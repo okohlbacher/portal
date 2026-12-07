@@ -1,15 +1,20 @@
 import { DSimilarityEntryButton } from '@dnpm-dip/vue';
+import * as shared from '@dnpm-dip/vue';
+import * as authup from '@authup/client-web-kit';
+import { renderToString } from '@vue/server-renderer';
+import { 
+    Suspense, 
+    createSSRApp,
+    defineComponent, 
+    h, 
+    reactive, 
+    ref,
+} from 'vue';
 import { fakeResponse } from '@dnpm-dip/http-kit/testing';
 import { VCNavItems } from '@vuecs/navigation';
 import { mountComponent } from '@dnpm-dip/vue/testing';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
-import { 
-    Suspense, 
-    defineComponent, 
-    h, 
-    reactive, 
-} from 'vue';
 import { 
     afterEach, 
     expect, 
@@ -23,6 +28,10 @@ import * as nuxt from '../../utils/nuxt';
 import config from '@similarity-fixtures/rd-config.json';
 
 enableAutoUnmount(afterEach);
+vi.mock('@authup/client-web-kit', async (importOriginal) => ({
+    ...await importOriginal<typeof authup>(),
+    usePermissionCheckState: vi.fn(() => ({ allowed: ref(false), settled: ref(true) })),
+}));
 afterEach(() => vi.restoreAllMocks());
 
 const record: PatientRecord = {
@@ -64,6 +73,77 @@ const cases = [
     ['/mtb/patients', undefined],
     [['/rd/patients'], undefined],
 ] as const;
+
+it('omits the copy control during server rendering even with permission and a clipboard', async () => {
+    vi.mocked(authup.usePermissionCheckState).mockReturnValue({ allowed: ref(true), settled: ref(true) });
+    vi.spyOn(nuxt, 'useRoute').mockReturnValue({ params: { patientId: 'patient' }, query: { from: '/rd/patients' } } as never);
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText: vi.fn() } as never);
+
+    const { wrapper } = mountModuleComponent(createRecordWrapper(), {}, {
+        'GET /rd/queries/query/patient-record/patient': () => record,
+        'GET /rd/similarity/config': () => config,
+        'GET /rd/sites': () => ({ local: { code: 'own' }, others: [] }),
+    });
+
+    await flushPromises();
+    expect(wrapper.find('button[aria-label="Link zu diesem Patienten kopieren"]').exists()).toBe(true);
+
+    const app = createSSRApp(Page, { entity: { id: 'query' } });
+
+    Object.assign(app._context.provides, wrapper.vm.$.appContext.provides);
+    app.component('VCIcon', () => null);
+    app.component('NuxtPage', () => null);
+    app.component('NuxtLink', () => null);
+
+    const html = await renderToString(app);
+
+    expect(html).not.toContain('Link zu diesem Patienten kopieren');
+});
+
+it.each([
+    [true, '/rd/patients?page=2', true, true],
+    [false, '/rd/patients', true, false],
+    [true, undefined, true, false],
+    [true, '/rd/query/q/patients', true, false],
+    [true, 'https://outside.test/rd/patients', true, false],
+    [true, '/rd/patients', false, false],
+])('shows the copy control only for permitted directory records with a clipboard (%s, %s, %s)', async (allowed, from, clipboard, visible) => {
+    vi.mocked(authup.usePermissionCheckState).mockReturnValue({ allowed: ref(allowed), settled: ref(true) });
+    vi.spyOn(nuxt, 'useRoute').mockReturnValue({ params: { patientId: 'patient' }, query: { from } } as never);
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const show = vi.fn();
+
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue(clipboard ? { writeText } as never : undefined as never);
+    vi.spyOn(shared, 'useToast').mockReturnValue({ show, showError: vi.fn() });
+
+    const copyRecord = { ...record, patient: { ...record.patient, id: 'PSN /#A' } };
+    const { wrapper } = mountModuleComponent(createRecordWrapper(), {}, {
+        'GET /rd/queries/query/patient-record/patient': () => copyRecord,
+        'GET /rd/similarity/config': () => config,
+        'GET /rd/sites': () => ({ local: { code: 'own' }, others: [] }),
+    });
+
+    await flushPromises();
+
+    const button = wrapper.find('button[aria-label="Link zu diesem Patienten kopieren"]');
+
+    expect(button.exists()).toBe(visible);
+
+    if (!visible) {
+        return;
+    }
+
+    expect(button.attributes('title')).toBe('Link zu diesem Patienten kopieren');
+    await button.trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`${window.location.origin}/rd/patients/PSN%20%2F%23A`);
+    expect(show).toHaveBeenCalledWith('Link kopiert.');
+    writeText.mockRejectedValueOnce(new Error('clipboard denied'));
+    await button.trigger('click');
+    await flushPromises();
+    expect(show).toHaveBeenLastCalledWith('Der Link konnte nicht kopiert werden.', { variant: 'danger' });
+});
 
 it.each(cases)('keeps the record return destination from setup for %s', async (from, accepted) => {
     const route = reactive({ params: { patientId: 'patient' }, query: { from } });

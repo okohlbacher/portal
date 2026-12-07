@@ -249,10 +249,10 @@ describe('rd QueryAPI', () => {
         expect(client.requests[0]?.url).not.toContain('?');
     });
 
-    it('should address the patient-record endpoint with both ids', async () => {
+    it.each(['p-1', 'PSN /#A'])('should address the patient-record endpoint with encoded patient id %s', async (patientId) => {
         const record : PatientRecord = {
             patient: {
-                id: 'p-1',
+                id: patientId,
                 gender: { code: 'male' },
                 birthDate: '1980-01-01',
             },
@@ -269,10 +269,11 @@ describe('rd QueryAPI', () => {
 
         const { client, moduleClient } = createModuleClient({ 'GET /rd/queries/:queryId/patient-record/:patientId': () => record });
 
-        const response = await moduleClient.query.getPatientRecord('q-1', 'p-1');
+        const response = await moduleClient.query.getPatientRecord('q-1', patientId);
 
-        expect(client.requests[0]?.url).toContain('/rd/queries/q-1/patient-record/p-1');
-        expect(client.requests[0]?.params).toEqual({ queryId: 'q-1', patientId: 'p-1' });
-        expect(response.patient.id).toBe('p-1');
+        expect(client.requests[0]?.method).toBe('GET');
+        expect(client.requests[0]?.url).toContain(`/rd/queries/q-1/patient-record/${patientId === 'p-1' ? 'p-1' : 'PSN%20%2F%23A'}`);
+        expect(client.requests[0]?.params).toEqual({ queryId: 'q-1', patientId: patientId === 'p-1' ? 'p-1' : 'PSN%20%2F%23A' });
+        expect(response.patient.id).toBe(patientId);
     });
 });

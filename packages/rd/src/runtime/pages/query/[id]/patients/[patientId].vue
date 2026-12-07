@@ -2,12 +2,15 @@
 import { 
     type PropType, 
     computed, 
-    defineComponent, 
+    defineComponent,
+    onMounted,
     resolveComponent, 
 } from 'vue';
 import { ref } from 'vue';
 import { VCButton } from '@vuecs/button';
-import { DSimilarityEntryButton } from '@dnpm-dip/vue';
+import { DSimilarityEntryButton, getPatientDirectoryFrom, useToast } from '@dnpm-dip/vue';
+import { usePermissionCheckState } from '@authup/client-web-kit';
+import { PermissionName } from '../../../../domains';
 import { VCIcon } from '@vuecs/icon';
 import { VCNavItems } from '@vuecs/navigation';
 import type { NavigationItem } from '@vuecs/navigation';
@@ -39,20 +42,26 @@ export default defineComponent({
         const NuxtLink = resolveComponent('NuxtLink');
         const api = injectHTTPClient();
         const route = useRoute();
-        const origin = typeof window === 'undefined' ? 'http://portal.local' : window.location.origin;
-        let directoryFrom: string | undefined;
+        const directoryFrom = getPatientDirectoryFrom(route.query.from, 'rd');
+        const { allowed: directoryRead } = usePermissionCheckState({ name: PermissionName.PATIENT_DIRECTORY_READ });
+        const toast = useToast();
+        const mounted = ref(false);
 
-        if (typeof route.query.from === 'string') {
+        onMounted(() => {
+            mounted.value = true;
+        });
+
+        const canCopyLink = computed(() => mounted.value && directoryRead.value && !!directoryFrom && !!navigator.clipboard);
+        const copyLink = async () => {
             try {
-                const url = new URL(route.query.from, origin);
-
-                if (url.origin === origin && url.pathname === '/rd/patients') {
-                    directoryFrom = url.pathname + url.search + url.hash;
-                }
+                await navigator.clipboard.writeText(
+                    `${window.location.origin}/rd/patients/${encodeURIComponent(entity.value!.patient.id)}`,
+                );
+                toast.show('Link kopiert.');
             } catch {
-                directoryFrom = undefined;
+                toast.show('Der Link konnte nicht kopiert werden.', { variant: 'danger' });
             }
-        }
+        };
 
         const backLink = directoryFrom ?? `/rd/query/${props.entity.id}/patients`;
         const backLabel = directoryFrom ? 'Zu den eigenen Fällen' : 'Zu den Patienten';
@@ -75,7 +84,7 @@ export default defineComponent({
         }
 
         const navItems = computed<NavigationItem[]>(() => {
-            const base = `/rd/query/${props.entity.id}/patients/${entity.value?.patient.id}`;
+            const base = `/rd/query/${props.entity.id}/patients/${encodeURIComponent(entity.value?.patient.id ?? '')}`;
 
             return [
                 {
@@ -94,6 +103,8 @@ export default defineComponent({
         });
 
         return {
+            canCopyLink,
+            copyLink,
             backLink,
             backLabel,
             recordReturnTo: `/rd/query/${props.entity.id}/patients/${encodeURIComponent(entity.value!.patient.id)}${directorySuffix}`,
@@ -122,6 +133,17 @@ export default defineComponent({
                     {{ record.patient.id }}
                 </p>
             </div>
+            <VCButton
+                v-if="canCopyLink"
+                size="sm"
+                color="neutral"
+                variant="ghost"
+                aria-label="Link zu diesem Patienten kopieren"
+                title="Link zu diesem Patienten kopieren"
+                @click="copyLink"
+            >
+                <VCIcon name="fa6-solid:link" />
+            </VCButton>
             <DSimilarityEntryButton
                 :api="similarity"
                 use-case="RD"

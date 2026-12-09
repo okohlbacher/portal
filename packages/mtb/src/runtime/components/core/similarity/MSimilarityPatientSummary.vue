@@ -6,7 +6,8 @@ import { computed } from 'vue';
 const props = withDefaults(defineProps<{
     summary : unknown,
     candidate? : unknown,
-    variant? : 'compact' | 'full' | 'compare'
+    variant? : 'compact' | 'full' | 'compare' | 'criterion',
+    modality? : string
 }>(), { variant: 'full' });
 const patient = computed(() => {
     const parsed = mtbSimilaritySummarySchema.safeParse(props.summary);
@@ -86,6 +87,38 @@ const compact = computed(() => {
 
     return values.join(' · ');
 });
+const criterion = computed(() => {
+    const p = patient.value;
+
+    if (!p) {
+        return '';
+    }
+
+    if (props.modality === 'entity') {
+        return p.mainDiagnosis ? `${p.mainDiagnosis.code} ${p.mainDiagnosis.display}` : '';
+    }
+
+    if (props.modality === 'therapy') {
+        const recommendation = p.lastRecommendation;
+        const response = p.bestResponse ? `bestes Ansprechen ${p.bestResponse.response.code || p.bestResponse.response.display}` : null;
+
+        return [
+            recommendation ? `Empfehlung ${recommendation.medications.map((m) => m.display).join(', ')}${evidence.value ? ` (${evidence.value})` : ''}` : null,
+            response,
+        ].filter(Boolean).join(' · ') || 'keine Empfehlung';
+    }
+
+    if (props.modality === 'clinical') {
+        return [
+            p.ageYears === null ? null : `${p.ageYears} J.`,
+            (p.sex.display || p.sex.code).toLocaleLowerCase('de-DE'),
+            (p.vitalStatus.display || p.vitalStatus.code).toLocaleLowerCase('de-DE'),
+            p.managingSite,
+        ].filter(Boolean).join(', ');
+    }
+
+    return '';
+});
 function parts(value : string | number) {
     return String(value).split(/(\S+ \(\d{4}-\d{2}(?:-\d{2})?\)|\(?\d{4}-\d{2}(?:-\d{2})?\)?)/g).map((text) => ({
         text,
@@ -130,6 +163,10 @@ function parts(value : string | number) {
             ><span :class="{ 'whitespace-nowrap': part.date }">{{ part.text }}</span></template></span>
         </div>
     </div>
+    <span
+        v-else-if="variant === 'criterion'"
+        :data-filled="criterion ? '' : undefined"
+    >{{ criterion }}</span>
     <div
         v-else-if="patient"
         role="group"

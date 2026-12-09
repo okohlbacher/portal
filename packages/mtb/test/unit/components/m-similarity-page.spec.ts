@@ -109,7 +109,20 @@ describe('MSimilarityPage', () => {
 
         await flushPromises();
 
-        expect(wrapper.findAllComponents(MSimilarityPatientSummary)).toHaveLength(result.results.length + 1);
+        const summaries = wrapper.findAllComponents(MSimilarityPatientSummary);
+        const modalities = config.metrics.find((metric) => metric.id === result.metric)!.modalities.map((modality) => modality.id);
+
+        expect(summaries.filter((summary) => summary.props('variant') === 'compact')).toHaveLength(1);
+        expect(summaries.filter((summary) => summary.props('variant') === 'criterion').map((summary) => summary.props('modality')))
+            .toEqual(result.results.flatMap(() => modalities));
+        expect(summaries).toHaveLength(1 + result.results.length * modalities.length);
+
+        const rows = wrapper.findAll('article');
+
+        expect(rows).toHaveLength(result.results.length);
+        expect(rows[0].text()).toContain(`${result.results[0].summary.mainDiagnosis!.code} ${result.results[0].summary.mainDiagnosis!.display}`);
+        expect(rows[0].text()).toContain('58 J., weiblich, lebend');
+        expect(rows[1].text()).toContain('keine Empfehlung');
         expect(wrapper.findComponent(MSimilarityOverview).text()).toContain(`${result.overview.hits} Treffer`);
         expect(wrapper.text()).toContain(view.patient.mainDiagnosis.display);
         expect(client.requests.map((request) => new URL(request.url).pathname)).toEqual([

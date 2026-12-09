@@ -124,7 +124,7 @@ it('loads the shared directory and supplies similarity actions with its return d
     expect(button.props()).toMatchObject({
         useCase: 'MTB',
         to: '/mtb/similarity/PSN%2FA',
-        returnTo: '/mtb/patients?page=2&sort=-age',
+        returnTo: '/mtb/patients?page=2&sort=-age&days=all',
         size: 'sm',
         managingSite: { code: 'own' },
     });

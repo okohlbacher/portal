@@ -126,7 +126,16 @@ describe('RSimilarityPage', () => {
         });
 
         await flushPromises();
-        expect(wrapper.findAll('[role="group"][aria-label="Patientenzusammenfassung"]')).toHaveLength(1 + result.results.length);
+        expect(wrapper.findAll('[role="group"][aria-label="Patientenzusammenfassung"]')).toHaveLength(1);
+
+        const rows = wrapper.findAll('article');
+
+        expect(rows).toHaveLength(result.results.length);
+        expect(rows[0].text()).toContain('Dravet-Syndrom (ORPHA:33069) · Genetische Diagnose gesichert');
+        expect(rows[0].text()).toContain('1-5 J., weiblich, lebend');
+        expect(rows[1].text()).toContain('6-12 J., männlich, lebend');
+        expect(rows[0].text()).toContain('= SCN1A · gleiche Variante');
+        expect(rows[0].text()).not.toContain('Gene:');
         expect(wrapper.find('[data-testid="rd-similarity-overview"]').text()).toContain('Dravet-Syndrom');
         expect(wrapper.text()).toContain('SCN1A');
         expect(client.requests.filter((request) => request.method === 'POST')).toHaveLength(1);

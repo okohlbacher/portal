@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from 'vue';
+import { shortId } from '@dnpm-dip/kit';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import { DSimilarityWorkspace, PageMetaKey, getPatientDirectoryFrom } from '@dnpm-dip/vue';
@@ -40,6 +41,7 @@ const backLink = computed(() => {
 
     return '/rd';
 });
+const indexCode = computed(() => shortId(String(route.params.patientId)));
 const backLabel = computed(() => {
     const path = backLink.value.split(/[?#]/)[0] ?? '';
 
@@ -76,9 +78,9 @@ const backLabel = computed(() => {
                 </h1>
                 <p
                     class="mb-0 truncate text-sm text-fg-muted"
-                    :title="String(route.params.patientId)"
+                    :title="`Pseudonym ${String(route.params.patientId)}`"
                 >
-                    Seltene Erkrankungen · Indexpatient <span class="font-mono">{{ route.params.patientId }}</span>
+                    Seltene Erkrankungen · Indexpatient <span class="font-mono font-bold text-fg">{{ indexCode }}</span>
                 </p>
             </div>
             <VCButton
@@ -117,10 +119,12 @@ const backLabel = computed(() => {
             use-case="RD"
             :patient-id="String(route.params.patientId)"
         >
-            <template #summary="{ summary, variant }">
+            <template #summary="{ summary, variant, modality, matched }">
                 <RSimilarityPatientSummary
                     :summary="summary"
                     :variant="variant"
+                    :modality="modality"
+                    :matched="matched"
                 />
             </template>
             <template #comparison="{ summary, candidate }">

@@ -6,7 +6,9 @@ import { computed } from 'vue';
 const props = withDefaults(defineProps<{
     summary : unknown,
     candidate? : unknown,
-    variant? : 'compact' | 'full' | 'compare'
+    variant? : 'compact' | 'full' | 'compare' | 'criterion',
+    modality? : string,
+    matched? : string[]
 }>(), { variant: 'full' });
 const diagnosisSystems = {
     ORPHANET: 'Orphanet',
@@ -77,6 +79,39 @@ const compact = computed(() => {
 
     return values.join(' · ');
 });
+const criterion = computed(() => {
+    const p = patient.value;
+
+    if (!p) {
+        return '';
+    }
+
+    if (props.modality === 'diagnosis') {
+        const diagnosis = p.diagnoses?.find((d) => d.system === 'ORPHANET') ?? p.diagnoses?.[0];
+
+        return [
+            diagnosis ? `${diagnosis.display} (${diagnosis.code})` : null,
+            p.verificationStatus ? (p.verificationStatus.display || p.verificationStatus.code) : null,
+        ].filter(Boolean).join(' · ');
+    }
+
+    if (props.modality === 'genotype') {
+        const others = (p.genes ?? []).filter((gene) => !props.matched?.includes(gene));
+
+        return others.length ? `${props.matched?.length ? 'weitere Gene' : 'Gene'}: ${others.join(', ')}` : '';
+    }
+
+    if (props.modality === 'clinical') {
+        return [
+            p.ageBand ? `${p.ageBand} J.` : null,
+            (p.sex.display || p.sex.code).toLocaleLowerCase('de-DE'),
+            (p.vitalStatus.display || p.vitalStatus.code).toLocaleLowerCase('de-DE'),
+            p.managingSite,
+        ].filter(Boolean).join(', ');
+    }
+
+    return '';
+});
 function parts(value : string) {
     return value.split(/(\S+ \(\d{4}-\d{2}(?:-\d{2})?\)|\(?\d{4}-\d{2}(?:-\d{2})?\)?)/g).map((text) => ({
         text,
@@ -113,6 +148,10 @@ function parts(value : string) {
             >{{ candidateFields[index]?.[1] ?? '–' }}</span>
         </div>
     </div>
+    <span
+        v-else-if="variant === 'criterion'"
+        :data-filled="criterion ? '' : undefined"
+    >{{ criterion }}</span>
     <div
         v-else-if="patient"
         role="group"

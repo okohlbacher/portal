@@ -1,4 +1,5 @@
 <script lang="ts">
+import { shortId } from '@dnpm-dip/kit';
 import { 
     type PropType, 
     computed, 
@@ -112,6 +113,7 @@ export default defineComponent({
             NuxtLink,
             navItems,
             record: entity.value as PatientRecord,
+            shortId,
         };
     },
 });
@@ -129,8 +131,11 @@ export default defineComponent({
                 <h1 class="mb-0 text-2xl font-bold tracking-tight">
                     Patient
                 </h1>
-                <p class="mb-0 truncate font-mono text-sm text-fg-muted">
-                    {{ record.patient.id }}
+                <p
+                    class="mb-0 truncate text-sm text-fg-muted"
+                    :title="`Pseudonym ${record.patient.id}`"
+                >
+                    Kurzkennung <span class="font-mono font-bold text-fg">{{ shortId(record.patient.id) }}</span>
                 </p>
             </div>
             <VCButton

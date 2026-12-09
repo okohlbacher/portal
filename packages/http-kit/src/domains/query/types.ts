@@ -54,7 +54,13 @@ export type PatientLookup = { id: string, exact?: boolean };
 
 export type PatientDirectoryEntry = PatientMatchBase & {
     mainDiagnosis?: Coding,
-    lastBoardDecision?: string
+    lastBoardDecision?: string,
+    /** 4-character short code derived from the pseudonym; not unique. */
+    shortId?: string,
+    /** Another local patient has the same short code. */
+    shortIdShared?: boolean,
+    /** RD only: at least one diagnosis is confirmed. */
+    solved?: boolean
 };
 
 export type QueryPatientDirectory = ResourceCollectionResponse<PatientDirectoryEntry>;

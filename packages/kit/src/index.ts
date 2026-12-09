@@ -3,6 +3,7 @@ export * from './color';
 export * from './debounce';
 export * from './has-own-property';
 export * from './is-object';
+export * from './short-id';
 export * from './template';
 export * from './types';
 export * from './url-query';

@@ -3,6 +3,7 @@ import DSimilarityParameterPanel from '../../../src/components/core/similarity/D
 import DSimilarityCompare from '../../../src/components/core/similarity/DSimilarityCompare.vue';
 
 import DSimilarityResultRow from '../../../src/components/core/similarity/DSimilarityResultRow.vue';
+import DSimilarityLabel from '../../../src/components/core/similarity/DSimilarityLabel.vue';
 
 import {
     afterEach,
@@ -70,7 +71,7 @@ afterEach(async () => {
 enableAutoUnmount(afterEach);
 
 describe('DSimilarityWorkspace', () => {
-    it('should disclose the profile with its current preset and expanded state', async () => {
+    it('should disclose the search profile with its preset, weighting summary and expanded state', async () => {
         const fixture = cases[0];
         const { api } = apiFor(fixture);
         const { wrapper } = mountComponent(DSimilarityWorkspace, {
@@ -81,14 +82,59 @@ describe('DSimilarityWorkspace', () => {
 
         await flushPromises();
 
-        const toggle = wrapper.findAll('button').find((button) => button.text().startsWith('Profil anpassen'))!;
+        const heading = wrapper.get('h2[id]');
+        const toggle = heading.get('button');
+        const preset = fixture.descriptor.presets.find((p) => p.id === fixture.view.defaultPreset)!;
+        const panel = wrapper.get(`[id="${toggle.attributes('aria-controls')}"]`);
+        const shown = () => (panel.element as HTMLElement).style.display !== 'none';
 
-        expect(toggle.text()).toContain(fixture.descriptor.presets.find((p) => p.id === fixture.view.defaultPreset)!.label);
+        expect(toggle.text()).toBe(`Suchprofil${preset.label}`);
         expect(toggle.attributes('aria-expanded')).toBe('false');
+        expect(panel.attributes('role')).toBe('group');
+        expect(panel.attributes('aria-labelledby')).toBe(heading.attributes('id'));
+        expect(shown()).toBe(false);
+        expect(panel.findComponent(DSimilarityMetricPicker).exists()).toBe(true);
+        expect(panel.findComponent(DSimilarityPresetPicker).exists()).toBe(true);
+        expect(panel.findComponent(DSimilarityParameterPanel).exists()).toBe(true);
+
+        const summary = wrapper.findAll('p').find((p) => p.text().startsWith('Gewichtung:'))!;
+        const weights = fixture.descriptor.modalities.map((modality) => {
+            const spec = fixture.descriptor.parameters.find((p) => p.modality === modality.id && p.kind === 'WEIGHT_STEP' && p.visibility === 'USER');
+            const index = spec ? spec.options!.findIndex((o) => o.value === fixture.view.request.parameters[spec.id]) : -1;
+
+            return index > 0 ? `${modality.label} ${spec!.options![index].label}` : null;
+        }).filter((weight) => weight !== null);
+
+        expect(weights.length).toBeGreaterThan(0);
+        expect(summary.element.closest('[role=group]')).toBeNull();
+        expect(Array.from(summary.element.children, (child) => child.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Gewichtung:', ...weights]);
+
         await toggle.trigger('click');
         expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect(shown()).toBe(true);
         await toggle.trigger('click');
         expect(toggle.attributes('aria-expanded')).toBe('false');
+        expect(shown()).toBe(false);
+    });
+
+    it('should mark the search profile as customised after a weight change', async () => {
+        const fixture = cases[0];
+        const { api } = apiFor(fixture);
+        const { wrapper } = mountComponent(DSimilarityWorkspace, {
+            api,
+            useCase: 'MTB',
+            patientId: fixture.view.patientId,
+        });
+
+        await flushPromises();
+
+        const toggle = wrapper.get('h2[id] button');
+
+        expect(toggle.text()).not.toContain('(angepasst)');
+        await toggle.trigger('click');
+        await wrapper.get('[role=group][aria-labelledby] [role=slider]').trigger('keydown', { key: 'Home' });
+        await flushPromises();
+        expect(toggle.text()).toContain(' (angepasst)');
     });
 
     it('should keep previous rows busy only until a re-search fails and explain their provenance', async () => {
@@ -267,13 +313,15 @@ describe('DSimilarityWorkspace', () => {
 
         const weighted = fixture.descriptor.parameters.some((spec) => spec.kind === 'WEIGHT_STEP' && spec.visibility === 'USER');
 
+        expect(group.find('[aria-label="Gewichte ändern"]').exists()).toBe(false);
+        expect(group.find('svg [role=slider]').exists()).toBe(false);
+
         if (!weighted) {
             expect(group.text()).not.toContain('Gewichtung');
-            expect(group.find('[aria-label="Gewichte ändern"]').exists()).toBe(false);
         }
 
         if (!fixture.descriptor.parameters.length && !fixture.config.filters.length) {
-            expect(wrapper.find('section[aria-label=Einstellungen]').exists()).toBe(false);
+            expect(group.getComponent(DSimilarityParameterPanel).find('section').exists()).toBe(false);
         }
 
         if (fixture.descriptor.presets.length === 1) {
@@ -417,7 +465,7 @@ describe('DSimilarityWorkspace', () => {
 });
 
 describe('DSimilarityWorkspace', () => {
-    it('should render a pool entrant with chips, summary and bars after a real weight raise', async () => {
+    it('should render a pool entrant with its label note, summary and bars after a real weight raise', async () => {
         const fixture = cases.find((c) => c.result.pool && c.descriptor.aggregation.kind === 'WEIGHTED_SUM')!;
         const {
             api,
@@ -493,7 +541,8 @@ describe('DSimilarityWorkspace', () => {
         const row = wrapper.findAllComponents(DSimilarityResultRow).find((r) => r.props('row').patientId === entrant.patientId)!;
 
         expect(row).toBeDefined();
-        expect(row.text()).toContain('Pool entrant chip');
+        expect(row.text()).not.toContain('Pool entrant chip');
+        expect(row.getComponent(DSimilarityLabel).attributes('title')).toBe('Pool entrant chip');
         expect(row.text()).toContain(JSON.stringify(entrant.summary));
         expect(row.findAll('[role=img]')).toHaveLength(0);
     });
@@ -1189,8 +1238,13 @@ describe('DSimilarityWorkspace', () => {
 
         const group = wrapper.get('[role=group][aria-labelledby]');
 
-        expect(wrapper.get(`[id="${group.attributes('aria-labelledby')}"]`).text()).toBe('Einstellungen');
+        const heading = wrapper.get(`[id="${group.attributes('aria-labelledby')}"]`);
+
+        expect(wrapper.findAll('[role=group][aria-labelledby]')).toHaveLength(1);
+        expect(heading.element.tagName).toBe('H2');
+        expect(heading.text()).toMatch(/^Suchprofil/);
         expect(wrapper.findAll('[aria-label=Einstellungen]')).toHaveLength(0);
+        expect(wrapper.findAll('button').filter((button) => button.text().startsWith('Profil anpassen'))).toHaveLength(0);
         expect(wrapper.get('article').text()).toContain('Rang 1');
         vi.unstubAllGlobals();
     });
@@ -1281,10 +1335,10 @@ describe('DSimilarityWorkspace', () => {
         };
         await flushPromises();
 
-        const toggle = wrapper.findAll('button').find((button) => button.text().startsWith('Profil anpassen'))!;
+        const toggle = wrapper.get('h2[id] button');
 
-        expect(toggle.text()).toBe('Profil anpassen');
-        expect(toggle.text()).not.toContain(' · ');
+        expect(toggle.text()).toBe('Suchprofil');
+        expect(toggle.find('span').exists()).toBe(false);
         expect(toggle.attributes('aria-expanded')).toBe('false');
         expect(wrapper.get('[role=combobox][aria-label=Mindestübereinstimmung]').attributes('aria-label')).toBe('Mindestübereinstimmung');
         expect(wrapper.get('input[aria-label=Anzahl]').attributes('aria-label')).toBe('Anzahl');

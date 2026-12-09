@@ -26,6 +26,7 @@ import DSimilarityStatusBar from './DSimilarityStatusBar.vue';
 import DSimilarityResultList from './DSimilarityResultList.vue';
 import DSimilarityCompare from './DSimilarityCompare.vue';
 import DSimilaritySkeletonRows from './DSimilaritySkeletonRows.vue';
+import { similarityIcon } from './icons';
 import type { SimilarityWorkspaceSlots } from './types';
 import { VCFormGroup, VCFormInput, VCFormSelect } from '@vuecs/forms';
 
@@ -40,7 +41,6 @@ const store = useSimilarityWorkspaceStore();
 const prefix = useId();
 const results = ref<InstanceType<typeof DSimilarityResultList>>();
 const statusBar = ref<InstanceType<typeof DSimilarityStatusBar>>();
-const wide = ref(false);
 const detailsOpen = ref(false);
 const profileOpen = ref(false);
 const legendExpanded = ref(false);
@@ -92,19 +92,9 @@ watchEffect(() => {
     legendObserver.observe(legend.value);
 });
 
-let media : MediaQueryList | undefined;
-function resize() {
-    wide.value = media?.matches ?? false;
-}
-onMounted(() => {
-    media = window.matchMedia('(min-width: 1280px)');
-    resize();
-    media.addEventListener('change', resize);
-});
 onUnmounted(() => {
     legendObserver?.disconnect();
     warningObserver?.disconnect();
-    media?.removeEventListener('change', resize);
     store.clearResult();
 });
 
@@ -183,6 +173,27 @@ const moreAtMinimum = computed(() => {
 
     return count > store.result.counts.returned;
 });
+const weightSummary = computed(() => {
+    const { descriptor, profile } = store;
+
+    if (!descriptor || descriptor.aggregation.kind !== 'WEIGHTED_SUM' || !profile) {
+        return [];
+    }
+
+    return descriptor.modalities.map((m) => {
+        const spec = descriptor.parameters.find((p) => p.modality === m.id && p.kind === 'WEIGHT_STEP' && p.visibility === 'USER');
+        const options = spec?.options ?? [];
+        const index = spec ? options.findIndex((o) => o.value === profile.parameters[spec.id]) : -1;
+
+        return {
+            id: m.id,
+            icon: m.icon,
+            label: m.label,
+            text: options[index]?.label ?? '',
+            index,
+        };
+    }).filter((weight) => weight.index > 0);
+});
 const hasControls = computed(() => store.descriptor?.parameters.some((p) => p.visibility !== 'HIDDEN') ||
     store.config?.filters.some((p) => p.visibility !== 'HIDDEN'));
 const missingLabels = computed(() => store.descriptor?.modalities.filter((m) =>
@@ -195,73 +206,82 @@ const features = computed(() => store.result?.queryFeatures ?? store.view?.query
         lang="de"
     >
         <template v-if="store.config && store.profile && store.descriptor && store.view">
-            <div class="grid min-w-0 gap-4 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
-                <div
-                    class="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto"
-                >
-                    <VCButton
-                        type="button"
-                        size="sm"
-                        color="neutral"
-                        variant="outline"
-                        class="w-full min-w-0 xl:hidden"
-                        :theme-class="{ root: extend(similarityFocus), label: extend('min-w-0 flex-1 truncate text-left') }"
-                        :aria-expanded="profileOpen"
-                        @click="profileOpen = !profileOpen"
+            <section
+                class="mb-3 min-w-0 rounded-md border border-border bg-bg"
+                :aria-labelledby="`${prefix}-settings`"
+            >
+                <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 text-xs">
+                    <h2
+                        :id="`${prefix}-settings`"
+                        class="mb-0 min-w-0 text-sm font-semibold"
                     >
-                        Profil anpassen<span
-                            v-if="selectedPreset"
-                            class="text-fg-muted font-normal"
-                        > · {{ selectedPreset.label }}{{ customised ? ' (angepasst)' : '' }}</span>
-                        <template #trailing>
+                        <button
+                            type="button"
+                            :class="similarityFocus"
+                            class="flex min-w-0 items-center gap-2 rounded-sm text-left hover:underline"
+                            :aria-expanded="profileOpen"
+                            :aria-controls="`${prefix}-profile`"
+                            @click="profileOpen = !profileOpen"
+                        >
                             <VCIcon
                                 :name="profileOpen ? 'fa6-solid:chevron-up' : 'fa6-solid:chevron-down'"
                                 class="shrink-0"
                                 aria-hidden="true"
-                            />
-                        </template>
-                    </VCButton>
-                    <div
-                        v-show="wide || profileOpen"
-                        class="space-y-2"
+                            />Suchprofil<span
+                                v-if="selectedPreset"
+                                class="min-w-0 truncate text-xs font-normal text-fg-muted"
+                            >{{ selectedPreset.label }}{{ customised ? ' (angepasst)' : '' }}</span>
+                        </button>
+                    </h2>
+                    <p
+                        v-if="weightSummary.length"
+                        class="mb-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
                     >
-                        <h2
-                            :id="`${prefix}-settings`"
-                            class="section-label"
+                        <span class="text-fg-muted">Gewichtung:</span>
+                        <span
+                            v-for="weight in weightSummary"
+                            :key="weight.id"
+                            class="inline-flex items-center gap-1 whitespace-nowrap"
                         >
-                            Einstellungen
-                        </h2>
-                        <div
-                            role="group"
-                            :aria-labelledby="`${prefix}-settings`"
-                            class="space-y-2"
-                        >
-                            <DSimilarityMetricPicker
-                                :metrics="store.config.metrics"
-                                :value="store.profile.metric"
-                                @update:value="store.setMetric"
-                            />
-                            <DSimilarityPresetPicker
-                                :descriptor="store.descriptor"
-                                :value="store.profile.preset"
-                                :customised="customised"
-                                @update:value="store.setPreset"
-                            />
-                            <div
-                                class="space-y-2"
-                            >
-                                <DSimilarityParameterPanel
-                                    :descriptor="store.descriptor"
-                                    :parameters="store.profile.parameters"
-                                    :preset="baseline?.parameters"
-                                    :filters="store.config.filters"
-                                    :query-assessable="store.result?.queryAssessable ?? store.view.queryAssessable"
-                                    @update:parameter="store.setParameter"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                            <VCIcon
+                                :name="similarityIcon(weight.icon)"
+                                class="text-criterion"
+                                aria-hidden="true"
+                            />{{ weight.label }} <span class="font-semibold">{{ weight.text }}</span>
+                        </span>
+                    </p>
                 </div>
+                <div
+                    v-show="profileOpen"
+                    :id="`${prefix}-profile`"
+                    role="group"
+                    :aria-labelledby="`${prefix}-settings`"
+                    class="space-y-3 border-t border-border px-3 py-3"
+                >
+                    <div class="flex flex-wrap items-start gap-x-6 gap-y-2">
+                        <DSimilarityMetricPicker
+                            :metrics="store.config.metrics"
+                            :value="store.profile.metric"
+                            @update:value="store.setMetric"
+                        />
+                        <DSimilarityPresetPicker
+                            :descriptor="store.descriptor"
+                            :value="store.profile.preset"
+                            :customised="customised"
+                            @update:value="store.setPreset"
+                        />
+                    </div>
+                    <DSimilarityParameterPanel
+                        :descriptor="store.descriptor"
+                        :parameters="store.profile.parameters"
+                        :preset="baseline?.parameters"
+                        :filters="store.config.filters"
+                        :query-assessable="store.result?.queryAssessable ?? store.view.queryAssessable"
+                        @update:parameter="store.setParameter"
+                    />
+                </div>
+            </section>
+            <div>
                 <div class="min-w-0 flex flex-col gap-1">
                     <section
                         class="mb-2 min-w-0 rounded-md border border-border bg-bg px-3 py-2"
@@ -454,7 +474,7 @@ const features = computed(() => store.result?.queryFeatures ?? store.view?.query
                             v-if="store.result?.labelLegend ?? store.view.labelLegend"
                             :id="`${prefix}-legend`"
                             ref="legend"
-                            :class="{ 'line-clamp-3': !legendExpanded }"
+                            :class="{ 'line-clamp-1': !legendExpanded }"
                             class="whitespace-pre-line"
                         >
                             <span class="font-semibold text-fg">So wird eingestuft:</span> {{ store.result?.labelLegend ?? store.view.labelLegend }}
@@ -521,6 +541,8 @@ const features = computed(() => store.result?.queryFeatures ?? store.view?.query
                                 name="summary"
                                 :summary="scope.row.summary"
                                 :variant="scope.variant"
+                                :modality="scope.modality"
+                                :matched="scope.matched"
                             >
                                 –
                             </slot>
@@ -631,7 +653,7 @@ const features = computed(() => store.result?.queryFeatures ?? store.view?.query
         <div
             v-if="store.status === 'loading' && !store.view"
             role="status"
-            class="grid gap-4 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start"
+            class="space-y-3"
         >
             <div
                 class="space-y-2 rounded-md border border-border bg-bg px-3 py-2"

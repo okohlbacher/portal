@@ -18,13 +18,23 @@ export type SimilarityRegistry = {
     }
 };
 
-export type SimilarityVariant = 'compact' | 'full' | 'compare';
-export type SimilarityPatientScope = { summary : unknown, variant : SimilarityVariant };
-export type SimilarityRowScope = { row : CompactRow, variant : SimilarityVariant };
+export type SimilarityVariant = 'compact' | 'full' | 'compare' | 'criterion';
+export type SimilarityPatientScope = {
+    summary : unknown, 
+    variant : SimilarityVariant, 
+    modality? : string, 
+    matched? : string[] 
+};
+export type SimilarityRowScope = {
+    row : CompactRow, 
+    variant : SimilarityVariant, 
+    modality? : string, 
+    matched? : string[] 
+};
 export type SimilarityOverviewScope = {
     overview : unknown,
     counts : Counts,
-    variant : Exclude<SimilarityVariant, 'compare'>
+    variant : Exclude<SimilarityVariant, 'compare' | 'criterion'>
 };
 export type SimilarityWorkspaceSlots = {
     summary? : (scope : SimilarityPatientScope) => unknown,

@@ -105,13 +105,22 @@ async function setup(options: {
 }
 
 beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+    window.localStorage.clear();
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: true, media: query } as MediaQueryList));
 });
 afterEach(() => {
     cleanups.splice(0).forEach((cleanup) => cleanup());
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.useRealTimers();
+    window.localStorage.clear();
 });
+
+function listRequests(client: { requests: { url: string }[] }) {
+    return client.requests.filter((req) => /\/patient-directory\?/.test(req.url)).map((req) => Object.fromEntries(new URL(req.url).searchParams));
+}
 
 describe('patient directory', () => {
     it('renders skeletons without acquiring or tracking a session on the server', async () => {
@@ -165,7 +174,7 @@ describe('patient directory', () => {
         await flushPromises();
         await router.push('/MTB/patients/?page=2&sort=-id');
         await flushPromises();
-        expect(new URL(client.requests.at(-1)!.url).searchParams.get('offset')).toBe('50');
+        expect(new URL(client.requests.at(-1)!.url).searchParams.get('offset')).toBe('25');
     });
 
     it('shows five skeleton rows on entry and keeps lookup enabled while the session loads', async () => {
@@ -178,7 +187,7 @@ describe('patient directory', () => {
         await flushPromises();
         complete(session());
         await flushPromises();
-        expect(wrapper.text()).toContain('1.284 insgesamt');
+        expect(wrapper.text()).toContain('1.284 Fälle insgesamt');
         expect(wrapper.text()).toContain(patient.id);
         expect(wrapper.find('[role="table"]').attributes('aria-busy')).toBe('false');
     });
@@ -220,6 +229,9 @@ describe('patient directory', () => {
         expect(wrapper.get('form').attributes('action')).toBeUndefined();
         expect(input.attributes('id')).toBe('patient-directory-mtb');
         expect(wrapper.get('label').attributes('for')).toBe(input.attributes('id'));
+        expect(wrapper.get('label').text()).toBe('Kurzkennung oder Pseudonym');
+        expect(input.attributes('placeholder')).toBe('Kurzkennung oder Pseudonym');
+        expect(wrapper.get('h2').text()).toBe('Patient über Kurzkennung oder Pseudonym finden');
         expect(wrapper.find(`#${input.attributes('aria-describedby')}`).exists()).toBe(true);
     });
 
@@ -230,14 +242,14 @@ describe('patient directory', () => {
         expect(wrapper.text()).toContain('Weiblich');
         expect(wrapper.text()).toContain('Lebend');
         expect(wrapper.find('[role="table"]').attributes('aria-label')).toBe('Patienten des Standorts');
-        expect(wrapper.find('.extra-action').attributes('href')).toBe(`/${useCase}/patients?page=1&sort=id`);
+        expect(wrapper.find('.extra-action').attributes('href')).toBe(`/${useCase}/patients?page=1&sort=-lastBoardDecision&days=all${useCase === 'rd' ? '&unsolved=1' : ''}`);
         expect(wrapper.find('.extra-action').text()).toBe(patient.id);
 
         const headers = wrapper.findAll('[role="columnheader"]');
 
         expect(headers[4]!.text()).toBe(useCase === 'rd' ? 'Diagnose' : 'Hauptdiagnose');
         expect(headers[5]!.text()).toBe('Letzter Beschluss');
-        expect(wrapper.get(`#patient-directory-${  useCase  }-hint`).text()).toBe('Das Pseudonym, das der Standort an DNPM:DIP übermittelt: vollständig oder mindestens seine ersten 8 Zeichen. Nicht Name oder Patientennummer der Klinik. Groß- und Kleinschreibung spielen keine Rolle.');
+        expect(wrapper.get(`#patient-directory-${  useCase  }-hint`).text()).toBe('Die Kurzkennung (6 Zeichen, siehe Liste) oder das Pseudonym, das der Standort an DNPM:DIP übermittelt: vollständig oder mindestens seine ersten 8 Zeichen. Die Suche umfasst alle Patienten, unabhängig von den Filtern der Liste. Nicht Name oder Patientennummer der Klinik. Groß- und Kleinschreibung spielen keine Rolle.');
     });
 
     it.each([
@@ -366,7 +378,7 @@ describe('patient directory', () => {
         expect(wrapper.find('[aria-live="polite"]').text()).toBe(size > 10 ? 'Mehr als 10 Treffer' : `${entries.length} Treffer`);
         expect(document.activeElement).toBe(full ? rows[0]!.get('a').element : heading.element);
         expect(heading.attributes('tabindex')).toBe('-1');
-        expect(router.currentRoute.value.fullPath).toBe('/mtb/patients');
+        expect(router.currentRoute.value.fullPath).toBe('/mtb/patients?page=1&sort=-lastBoardDecision&days=all');
         expect(client.requests.filter((req) => req.url.includes(':lookup'))).toHaveLength(1);
 
         if (size > 10) {
@@ -386,16 +398,16 @@ describe('patient directory', () => {
         expect(client.requests.filter((req) => req.url.includes(':lookup'))).toHaveLength(1);
     });
 
-    it.each(['unknown', 'unknown-long'])('uses the neutral miss text and selects the field for %s', async (value) => {
+    it.each(['unknown', 'unknown-long', 'abcd', 'abcdef'])('uses the neutral miss text and selects the field for %s', async (value) => {
         const { wrapper } = await setup({ handlers: { 'POST /mtb/queries/:id/patient-directory:lookup': () => ({ entries: [], size: 0 }) } });
 
         await flushPromises();
         await wrapper.get('input').setValue(value);
         await wrapper.get('form').trigger('submit');
         await flushPromises();
-        expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym im Suchmodul dieses Standorts.');
+        expect(wrapper.text()).toContain('Kein Patient mit dieser Kurzkennung oder diesem Pseudonym im Suchmodul dieses Standorts.');
         expect(wrapper.find('[aria-live="polite"]').text()).toBe('Kein Treffer');
-        expect(wrapper.text().includes('Für eine Suche nach dem Anfang eines Pseudonyms sind mindestens 8 Zeichen nötig.')).toBe(value.length < 8);
+        expect(wrapper.text().includes('Für eine Suche nach dem Anfang eines Pseudonyms sind mindestens 8 Zeichen nötig.')).toBe(value.length < 8 && value.length !== 6);
 
         const field = wrapper.get('input').element as HTMLInputElement;
 
@@ -507,14 +519,15 @@ describe('patient directory', () => {
     });
 
     it.each([
-        ...['id', '-id', 'age', '-age', 'mainDiagnosis', '-mainDiagnosis', 'lastBoardDecision', '-lastBoardDecision'].map((order) => [`?page=3&sort=${order}`, '100', order]),
-        ['?page=3&sort=-age', '100', '-age'],
-        ['?page=3&sort=age.value', '100', 'id'],
-        ['?page=3&sort=-age.value', '100', 'id'],
-        ['?page=-2&sort=diagnosis', '0', 'id'],
+        ...['id', '-id', 'age', '-age', 'mainDiagnosis', '-mainDiagnosis', 'lastBoardDecision', '-lastBoardDecision'].map((order) => [`?page=3&sort=${order}`, '50', order]),
+        ['?page=3&sort=-age', '50', '-age'],
+        ['?page=3&sort=age.value', '50', '-lastBoardDecision'],
+        ['?page=3&sort=-age.value', '50', '-lastBoardDecision'],
+        ['?page=-2&sort=diagnosis', '0', '-lastBoardDecision'],
         ['?page=1.5&sort=id', '0', 'id'],
         ['?page=9007199254740992&sort=id', '0', 'id'],
-        ['?page=2&page=3&sort=id&sort=-id', '0', 'id'],
+        ['?page=2&page=3&sort=id&sort=-id', '0', '-lastBoardDecision'],
+        ['', '0', '-lastBoardDecision'],
     ])('loads allow-listed URL state %s', async (query, offset, sort) => {
         const { client } = await setup({ path: `/mtb/patients${query}` });
 
@@ -524,12 +537,12 @@ describe('patient directory', () => {
 
         expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
             offset,
-            limit: '50',
+            limit: '25',
             sort,
         });
     });
 
-    it('toggles all eight sort values with aria-sort and updates URL paging', async () => {
+    it('toggles the six sort values with aria-sort and updates URL paging', async () => {
         const {
             wrapper,
             router,
@@ -540,36 +553,53 @@ describe('patient directory', () => {
 
         const headers = () => wrapper.findAll('[role="columnheader"]');
 
-        expect(headers()[0]!.attributes('aria-sort')).toBe('ascending');
+        expect(headers()[0]!.attributes('aria-sort')).toBeUndefined();
+        expect(headers()[5]!.attributes('aria-sort')).toBe('descending');
+        expect(headers()[5]!.getComponent(VCIcon).props('name')).toBe('fa6-solid:arrow-down');
 
-        for (const [head, sort] of [[0, '-id'], [1, 'age'], [1, '-age'], [4, 'mainDiagnosis'], [4, '-mainDiagnosis'], [5, 'lastBoardDecision'], [5, '-lastBoardDecision'], [0, 'id']] as const) {
+        expect(headers()[0]!.find('button').exists()).toBe(false);
+
+        for (const [head, sort] of [[1, 'age'], [1, '-age'], [4, 'mainDiagnosis'], [4, '-mainDiagnosis'], [5, 'lastBoardDecision'], [5, '-lastBoardDecision']] as const) {
             await headers()[head]!.get('button').trigger('click');
             await flushPromises();
-            expect(router.currentRoute.value.query).toEqual({ page: '1', sort });
+            expect(router.currentRoute.value.query).toEqual({
+                page: '1', 
+                sort, 
+                days: 'all', 
+            });
             expect(headers()[head]!.attributes('aria-sort')).toBe(sort.startsWith('-') ? 'descending' : 'ascending');
             expect(headers().filter((header) => header.findComponent(VCIcon).exists())).toHaveLength(1);
             expect(headers()[head]!.getComponent(VCIcon).props('name')).toBe(sort.startsWith('-') ? 'fa6-solid:arrow-down' : 'fa6-solid:arrow-up');
             expect(new URL(client.requests.at(-1)!.url).searchParams.get('sort')).toBe(sort);
         }
 
-        wrapper.findComponent(VCPagination).vm.$emit('load', { offset: 100 });
+        wrapper.findComponent(VCPagination).vm.$emit('load', { offset: 50 });
         await flushPromises();
-        expect(router.currentRoute.value.query.page).toBe('3');
+        expect(router.currentRoute.value.query).toEqual({
+            page: '3', 
+            sort: '-lastBoardDecision', 
+            days: 'all', 
+        });
+        expect(listRequests(client).at(-1)).toMatchObject({ offset: '50', limit: '25' });
     });
 
     it('keeps rows visible and busy while another page loads', async () => {
         const { promise, resolve: complete } = Promise.withResolvers<QueryPatientDirectory>();
-        const { wrapper, router } = await setup({ handlers: { 'GET /mtb/queries/:id/patient-directory': (req) => new URL(req.url).searchParams.get('offset') === '50' ? promise : { entries: [patient], size: 1284 } } });
+        const { wrapper, router } = await setup({ handlers: { 'GET /mtb/queries/:id/patient-directory': (req) => new URL(req.url).searchParams.get('offset') === '25' ? promise : { entries: [patient], size: 1284 } } });
 
         await flushPromises();
-        await router.push('/mtb/patients?page=2&sort=id');
+        expect(wrapper.text()).toContain('1.284 Fälle insgesamt');
+        await router.push('/mtb/patients?page=2&sort=id&days=14');
         await flushPromises();
         expect(wrapper.text()).toContain(patient.id);
+        expect(wrapper.get('[aria-live="polite"].tabular-nums').text()).toBe('');
+        expect(wrapper.text()).not.toContain('1.284');
         expect(wrapper.get('[role="table"]').attributes('aria-busy')).toBe('true');
         expect(wrapper.get('[role="table"]').classes()).toContain('opacity-60');
         complete({ entries: [{ ...patient, id: 'second-page' }], size: 1284 });
         await flushPromises();
         expect(wrapper.text()).toContain('second-page');
+        expect(wrapper.get('[aria-live="polite"].tabular-nums').text()).toBe('1.284 Fälle mit Beschluss seit 26.11.2026');
     });
 
     it('replaces a changed session before lookup and reloads and clamps the current list page', async () => {
@@ -594,9 +624,13 @@ describe('patient directory', () => {
         await flushPromises();
         expect(wrapper.text()).toContain('new-list');
         expect(wrapper.text()).not.toContain('old-list');
-        expect(router.currentRoute.value.query).toEqual({ page: '1', sort: '-age' });
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-age', 
+            days: 'all', 
+        });
         expect(client.requests.find((req) => req.url.includes(':lookup'))?.url).toContain('/query-2/');
-        expect(client.requests.filter((req) => req.url.includes('/query-2/patient-directory?')).map((req) => new URL(req.url).searchParams.get('offset'))).toEqual(['100', '0']);
+        expect(client.requests.filter((req) => req.url.includes('/query-2/patient-directory?')).map((req) => new URL(req.url).searchParams.get('offset'))).toEqual(['50', '0']);
     });
 
     it('renews silently after a list session expires', async () => {
@@ -624,7 +658,7 @@ describe('patient directory', () => {
         const link = wrapper.findAll('a').find((anchor) => anchor.text().includes('Patient öffnen'))!;
         const href = link.attributes('href');
 
-        expect(href).toBe(`/mtb/query/query-1/patients/${encodeURIComponent(patient.id)}?from=${encodeURIComponent('/mtb/patients?page=2&sort=-id')}`);
+        expect(href).toBe(`/mtb/query/query-1/patients/${encodeURIComponent(patient.id)}?from=${encodeURIComponent('/mtb/patients?page=2&sort=-id&days=all')}`);
 
         const before = client.requests.length;
 
@@ -635,6 +669,431 @@ describe('patient directory', () => {
         await link.trigger('click', { button: 0 });
         await flushPromises();
         expect(router.currentRoute.value.path).toBe(`/mtb/query/query-2/patients/${encodeURIComponent(patient.id)}`);
-        expect(router.currentRoute.value.query.from).toBe('/mtb/patients?page=2&sort=-id');
+        expect(router.currentRoute.value.query.from).toBe('/mtb/patients?page=2&sort=-id&days=all');
+    });
+});
+
+describe('patient directory filters', () => {
+    it('defaults to the newest decision first without a window and writes the full filter state to the URL', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup();
+
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-lastBoardDecision', 
+            days: 'all', 
+        });
+        expect(listRequests(client)).toEqual([{
+            offset: '0',
+            limit: '25',
+            sort: '-lastBoardDecision',
+        }]);
+        expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('all');
+        expect(wrapper.get('select').element.closest('label')!.textContent).toContain('Beschluss in den letzten');
+        expect(wrapper.get('select').findAll('option').map((option) => option.text())).toEqual(['7 Tagen', '14 Tagen', '30 Tagen', '90 Tagen', '365 Tagen', 'beliebig']);
+        expect(wrapper.text()).toContain('1.284 Fälle insgesamt');
+        expect(wrapper.text()).not.toContain('Fälle ohne Beschluss erscheinen');
+    });
+
+    it('requests 25 rows per page by default', async () => {
+        const { router, client } = await setup();
+
+        await flushPromises();
+        expect(listRequests(client)).toEqual([{
+            offset: '0',
+            limit: '25',
+            sort: '-lastBoardDecision',
+        }]);
+        await router.push('/mtb/patients?page=2&sort=-lastBoardDecision&days=all');
+        await flushPromises();
+        expect(listRequests(client).at(-1)).toEqual({
+            offset: '25',
+            limit: '25',
+            sort: '-lastBoardDecision',
+        });
+    });
+
+    it('shows the window from storage in the count line and its hint', async () => {
+        window.localStorage.setItem('dip.directory.mtb.days', '14');
+
+        const { wrapper, client } = await setup();
+
+        await flushPromises();
+        expect(listRequests(client)).toEqual([{
+            offset: '0',
+            limit: '25',
+            sort: '-lastBoardDecision',
+            since: '2026-11-26',
+        }]);
+        expect(wrapper.text()).toContain('1.284 Fälle mit Beschluss seit 26.11.2026');
+        expect(wrapper.text()).toContain('Fälle ohne Beschluss erscheinen bei „beliebig“.');
+    });
+
+    it.each([
+        ['', '90', '90', '2026-09-11', '90'],
+        ['', 'bogus', 'all', undefined, 'all'],
+        ['', null, 'all', undefined, 'all'],
+        ['?days=30', '90', '30', '2026-11-10', '30'],
+        ['?days=7', null, '7', '2026-12-03', '7'],
+        ['?days=1000', '365', '365', '2025-12-10', '365'],
+    ])('takes days from the URL %s, then storage %s', async (query, stored, days, since, url) => {
+        if (stored) {
+            window.localStorage.setItem('dip.directory.mtb.days', stored);
+        }
+
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({ path: `/mtb/patients${query}` });
+
+        await flushPromises();
+        expect(router.currentRoute.value.query.days).toBe(url);
+        expect(listRequests(client).at(-1)!.since).toBe(since);
+        expect((wrapper.get('select').element as HTMLSelectElement).value).toBe(days);
+        expect(window.localStorage.getItem('dip.directory.mtb.days')).toBe(stored);
+    });
+
+    it('reads the stored days per use case', async () => {
+        window.localStorage.setItem('dip.directory.mtb.days', '90');
+
+        const { router } = await setup({ useCase: 'rd' });
+
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-lastBoardDecision', 
+            days: 'all', 
+            unsolved: '1',
+        });
+    });
+
+    it('stores a changed window, returns to page 1 and keeps the sort', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({ path: '/mtb/patients?page=3&sort=-age&days=14' });
+
+        await flushPromises();
+        await wrapper.get('select').setValue('30');
+        await flushPromises();
+        expect(window.localStorage.getItem('dip.directory.mtb.days')).toBe('30');
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-age', 
+            days: '30', 
+        });
+        expect(listRequests(client).at(-1)).toEqual({
+            offset: '0',
+            limit: '25',
+            sort: '-age',
+            since: '2026-11-10',
+        });
+        expect(wrapper.text()).toContain('1.284 Fälle mit Beschluss seit 10.11.2026');
+    });
+
+    it('sends no since and counts all cases for days=all', async () => {
+        const { wrapper, client } = await setup({ path: '/mtb/patients?days=all' });
+
+        await flushPromises();
+        expect(listRequests(client)).toEqual([{
+            offset: '0', 
+            limit: '25', 
+            sort: '-lastBoardDecision', 
+        }]);
+        expect(wrapper.text()).toContain('1.284 Fälle insgesamt');
+        expect(wrapper.text()).not.toContain('Fälle ohne Beschluss erscheinen');
+    });
+
+    it('uses the singular for one case', async () => {
+        const { wrapper } = await setup({ path: '/mtb/patients?days=14', handlers: { 'GET /mtb/queries/:id/patient-directory': () => ({ entries: [patient], size: 1 }) } });
+
+        await flushPromises();
+        expect(wrapper.text()).toContain('1 Fall mit Beschluss seit 26.11.2026');
+    });
+
+    it('offers the unsolved filter only for rd and ignores it in the URL for mtb', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({ path: '/mtb/patients?unsolved=1' });
+
+        await flushPromises();
+        expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
+        expect(wrapper.text()).not.toContain('Nur ungelöste Fälle');
+        expect(listRequests(client).at(-1)!.unsolved).toBeUndefined();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-lastBoardDecision', 
+            days: 'all', 
+        });
+    });
+
+    it('filters rd to unsolved cases by default and toggles the filter', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({ useCase: 'rd', path: '/rd/patients?page=2&sort=-id&days=30' });
+
+        await flushPromises();
+
+        const checkbox = wrapper.get('input[type="checkbox"]');
+
+        expect(checkbox.element.closest('label')!.textContent).toContain('Nur ungelöste Fälle');
+        expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+        expect(listRequests(client).at(-1)).toEqual({
+            offset: '25',
+            limit: '25',
+            sort: '-id',
+            since: '2026-11-10',
+            unsolved: 'true',
+        });
+        expect(wrapper.text()).toContain('1.284 ungelöste Fälle mit Beschluss seit 10.11.2026');
+
+        await checkbox.setValue(false);
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-id', 
+            days: '30', 
+            unsolved: '0',
+        });
+        expect(listRequests(client).at(-1)).toEqual({
+            offset: '0',
+            limit: '25',
+            sort: '-id',
+            since: '2026-11-10',
+        });
+        expect(wrapper.text()).toContain('1.284 Fälle mit Beschluss seit 10.11.2026');
+        expect(window.localStorage.getItem('dip.directory.rd.days')).toBeNull();
+
+        await checkbox.setValue(true);
+        await flushPromises();
+        expect(router.currentRoute.value.query.unsolved).toBe('1');
+        expect(listRequests(client).at(-1)!.unsolved).toBe('true');
+    });
+
+    it('starts rd unchecked with unsolved=0 in the URL', async () => {
+        const { wrapper, client } = await setup({ useCase: 'rd', path: '/rd/patients?days=all&unsolved=0' });
+
+        await flushPromises();
+        expect((wrapper.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(false);
+        expect(listRequests(client)).toEqual([{
+            offset: '0', 
+            limit: '25', 
+            sort: '-lastBoardDecision', 
+        }]);
+        expect(wrapper.text()).toContain('1.284 Fälle insgesamt');
+    });
+
+    it('keeps the filters in returnTo, record links, sorting and paging', async () => {
+        const path = '/rd/patients?page=2&sort=-id&days=30&unsolved=0';
+        const { wrapper, router } = await setup({
+            useCase: 'rd', 
+            path, 
+            actions: true, 
+        });
+
+        await flushPromises();
+        expect(router.currentRoute.value.fullPath).toBe(path);
+        expect(wrapper.get('.extra-action').attributes('href')).toBe(path);
+        expect(wrapper.findAll('a').find((anchor) => anchor.text().includes('Patient öffnen'))!.attributes('href')).toContain(`from=${encodeURIComponent(path)}`);
+
+        wrapper.findComponent(VCPagination).vm.$emit('load', { offset: 50 });
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '3', 
+            sort: '-id', 
+            days: '30', 
+            unsolved: '0',
+        });
+        expect(wrapper.get('.extra-action').attributes('href')).toBe('/rd/patients?page=3&sort=-id&days=30&unsolved=0');
+
+        await wrapper.findAll('[role="columnheader"]')[1]!.get('button').trigger('click');
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: 'age', 
+            days: '30', 
+            unsolved: '0',
+        });
+    });
+
+    it.each([
+        ['mtb', '14', 'Keine Fälle mit Beschluss seit 26.11.2026.', true],
+        ['rd', '14', 'Keine ungelösten Fälle mit Beschluss seit 26.11.2026.', true],
+        ['mtb', '90', 'Keine Fälle mit Beschluss seit 11.09.2026.', false],
+        ['rd', 'all', 'Keine ungelösten Fälle.', false],
+    ] as const)('offers wider filters when %s has no cases for days=%s', async (useCase, days, text, widen) => {
+        const { wrapper } = await setup({
+            useCase,
+            path: `/${useCase}/patients?days=${days}`,
+            handlers: { [`GET /${useCase}/queries/:id/patient-directory`]: () => ({ entries: [], size: 0 }) },
+        });
+
+        await flushPromises();
+        expect(wrapper.text()).toContain(text);
+
+        const buttons = wrapper.findAll('button').map((button) => button.text());
+
+        expect(buttons.includes('Zeitraum erweitern (90 Tage)')).toBe(widen);
+        expect(buttons).toContain('Alle anzeigen');
+    });
+
+    it('widens the window to 90 days without storing it and focuses the still empty result', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({
+            useCase: 'rd',
+            path: '/rd/patients?days=14',
+            handlers: { 'GET /rd/queries/:id/patient-directory': () => ({ entries: [], size: 0 }) },
+        });
+
+        await flushPromises();
+        await wrapper.findAll('button').find((button) => button.text() === 'Zeitraum erweitern (90 Tage)')!.trigger('click');
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-lastBoardDecision', 
+            days: '90', 
+            unsolved: '1',
+        });
+        expect(window.localStorage.getItem('dip.directory.rd.days')).toBeNull();
+        expect(listRequests(client).at(-1)).toMatchObject({ since: '2026-09-11', unsolved: 'true' });
+        expect(document.activeElement!.tagName).toBe('P');
+        expect(document.activeElement!.getAttribute('tabindex')).toBe('-1');
+        expect(document.activeElement!.textContent).toContain('Keine ungelösten Fälle mit Beschluss seit 11.09.2026');
+    });
+
+    it('shows all cases on request without storing it and focuses the table', async () => {
+        const {
+            wrapper, 
+            router, 
+            client, 
+        } = await setup({
+            useCase: 'rd',
+            path: '/rd/patients?days=14',
+            handlers: { 'GET /rd/queries/:id/patient-directory': (req) => new URL(req.url).searchParams.has('since') ? { entries: [], size: 0 } : { entries: [patient], size: 1 } },
+        });
+
+        await flushPromises();
+        await wrapper.findAll('button').find((button) => button.text() === 'Alle anzeigen')!.trigger('click');
+        await flushPromises();
+        expect(router.currentRoute.value.query).toEqual({
+            page: '1', 
+            sort: '-lastBoardDecision', 
+            days: 'all', 
+            unsolved: '0',
+        });
+        expect(window.localStorage.getItem('dip.directory.rd.days')).toBeNull();
+        expect(listRequests(client).at(-1)).toEqual({
+            offset: '0', 
+            limit: '25', 
+            sort: '-lastBoardDecision', 
+        });
+        expect(document.activeElement).toBe(wrapper.get('[aria-label="Patienten des Standorts"]').element);
+        expect(wrapper.text()).toContain('1 Fall insgesamt');
+        expect(wrapper.text()).not.toContain('Alle anzeigen');
+    });
+
+    it.each([
+        ['2026-12-08T22:59:00Z', '2026-11-25'],
+        ['2026-12-08T23:30:00Z', '2026-11-26'],
+        ['2026-12-09T10:00:00Z', '2026-11-26'],
+        ['2026-12-09T22:59:00Z', '2026-11-26'],
+        ['2026-12-09T23:00:00Z', '2026-11-27'],
+    ])('counts the window in Berlin days at %s', async (now, since) => {
+        vi.stubEnv('TZ', 'UTC');
+        vi.setSystemTime(new Date(now));
+
+        const { client } = await setup({ path: '/mtb/patients?days=14' });
+
+        await flushPromises();
+        expect(listRequests(client).at(-1)!.since).toBe(since);
+    });
+});
+
+describe('patient directory row', () => {
+    it.each([
+        [false, 'Kurzkennung 5 5 S C M N', '55SCMN'],
+        [true, 'Kurzkennung 5 5 S C M N, mehrfach vergeben', '55SCMN*'],
+    ])('renders the short code with the pseudonym as tooltip (shared %s)', async (shared, spoken, shown) => {
+        const { wrapper } = await setup({
+            handlers: {
+                'GET /mtb/queries/:id/patient-directory': () => ({
+                    entries: [{
+                        ...patient,
+                        shortId: '55SCMN',
+                        shortIdShared: shared,
+                    }],
+                    size: 1,
+                }),
+            },
+        });
+
+        await flushPromises();
+
+        const cell = wrapper.findComponent(DPatientDirectoryRow).findAll('[role="cell"]')[0]!;
+        const code = cell.get('[aria-hidden="true"]');
+
+        expect(code.text()).toBe(shown);
+        expect(code.classes()).toContain('font-bold');
+        expect(code.attributes('title')).toBe(`Pseudonym ${patient.id}`);
+        expect(cell.get('.sr-only').text()).toBe(spoken);
+        expect(cell.text()).not.toContain(patient.id);
+    });
+
+    it('renders only the pseudonym without a short code', async () => {
+        const { wrapper } = await setup();
+
+        await flushPromises();
+
+        const cell = wrapper.findComponent(DPatientDirectoryRow).findAll('[role="cell"]')[0]!;
+
+        expect(cell.text()).toBe(patient.id);
+        expect(cell.find('.sr-only').exists()).toBe(false);
+        expect(cell.find('[title]').exists()).toBe(false);
+    });
+
+    it.each([true, false])('marks solved cases (%s)', async (solved) => {
+        const entry = {
+            ...patient,
+            mainDiagnosis: { code: 'ORPHA:558', display: 'Marfan syndrome' },
+            solved,
+        };
+        const { wrapper } = await setup({ useCase: 'rd', handlers: { 'GET /rd/queries/:id/patient-directory': () => ({ entries: [entry], size: 1 }) } });
+
+        await flushPromises();
+
+        const row = wrapper.findComponent(DPatientDirectoryRow);
+        const cell = row.findAll('[role="cell"]')[4]!;
+
+        expect(cell.attributes('aria-label')).toBe(`ORPHA:558 Marfan syndrome${solved ? ', gelöst' : ''}`);
+        expect(cell.findAll('span').some((span) => span.text() === 'gelöst')).toBe(solved);
+        expect(row.findAll('p')[1]!.attributes('title')).toBe(`Beschluss 03.11.2026 · ORPHA:558 Marfan syndrome${solved ? ' · gelöst' : ''}`);
+    });
+
+    it('focuses the open link for a single hit found by a six-character short code', async () => {
+        const { wrapper, client } = await setup({ handlers: { 'POST /mtb/queries/:id/patient-directory:lookup': () => ({ entries: [{ ...patient, shortId: '55SCMN' }], size: 1 }) } });
+
+        await flushPromises();
+        await wrapper.get('input').setValue('55scmn');
+        await wrapper.get('form').trigger('submit');
+        await flushPromises();
+        expect(client.requests.find((req) => req.url.includes(':lookup'))?.body).toEqual({ id: '55scmn' });
+
+        const hit = wrapper.get('[role="table"][aria-label="Treffer"]').getComponent(DPatientDirectoryRow);
+
+        expect(document.activeElement).toBe(hit.get('a').element);
+        expect(hit.get('.sr-only').text()).toBe('Kurzkennung 5 5 S C M N');
     });
 });

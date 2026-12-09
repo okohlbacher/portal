@@ -5,7 +5,6 @@ import { VCEmptyState } from '@vuecs/elements';
 import DSimilaritySkeletonRows from './DSimilaritySkeletonRows.vue';
 import { computed } from 'vue';
 import { VCIcon } from '@vuecs/icon';
-import { similarityIcon } from './icons';
 import DSimilarityLabel from './DSimilarityLabel.vue';
 import DSimilarityResultRow from './DSimilarityResultRow.vue';
 import type { SimilarityRowScope } from './types';
@@ -26,11 +25,6 @@ const divider = computed(() => {
 
     return props.rows.findIndex((r) => (props.descriptor.labels.find((l) => l.id === r.label)?.rank ?? 0) < props.descriptor.hitMinRank);
 });
-const labelColumn = computed(() => `max(6rem, calc(${Math.max(0, ...props.descriptor.labels.map((l) => `${l.symbol ? `${l.symbol} ` : ''}${l.text}`.length))}ch + 2rem))`);
-const heads = computed(() => props.descriptor.modalities.filter((m) => props.descriptor.aggregation.kind !== 'WEIGHTED_SUM' ||
-    props.rows.some((r) => r.modalities.some((s) => s.modality === m.id && (s.w ?? s.step ?? 0) > 0))));
-const unweighted = computed(() => props.descriptor.modalities.filter((m) => !heads.value.includes(m)).map((m) => m.label).join(', '));
-const notComparable = computed(() => props.rows.some((r) => r.modalities.some((s) => !s.assessable && heads.value.some((m) => m.id === s.modality))));
 function groupLabel(index : number) {
     return props.descriptor.labels.find((l) => l.id === props.rows[index]?.label);
 }
@@ -63,41 +57,22 @@ const emit = defineEmits<{ compare : [row : CompactRow] }>();
             </template>
         </VCEmptyState>
         <DSimilaritySkeletonRows v-if="loading && !rows.length" />
+        <p
+            v-if="rows.length && descriptor.modalityScale.kind !== 'NONE'"
+            class="mb-1 px-[calc(0.75rem+1px)] text-xs text-fg-muted"
+        >
+            Balken: Übereinstimmung je Kriterium{{ descriptor.modalityScale.kind === 'UNIT_INTERVAL' ? ' (0 bis 1)' : '' }} ·
+            blass: nicht gewichtet · <span
+                class="inline-block h-2 w-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,var(--vc-color-fg-muted)_3px_5px)]"
+                aria-hidden="true"
+            /> nicht vergleichbar
+        </p>
         <ul
             v-if="rows.length"
             class="rounded-md border border-border bg-bg"
             :class="{ 'opacity-60': loading }"
-            :style="{ '--label-col': labelColumn }"
             :aria-busy="loading"
         >
-            <li
-                v-if="descriptor.modalities.length && descriptor.modalityScale.kind !== 'NONE'"
-                class="sticky top-14 z-10 hidden grid-cols-[2rem_var(--label-col)_minmax(0,1fr)_auto]
-                       gap-x-2 border-b border-border bg-bg px-3 py-1 sm:grid"
-            >
-                <div class="col-span-3 col-start-2 flex min-w-0 flex-wrap items-center gap-x-3 text-xs leading-4 xl:flex-nowrap">
-                    <span
-                        v-for="modality in heads"
-                        :key="modality.id"
-                        class="w-24 shrink-0 hyphens-auto font-semibold"
-                    ><VCIcon
-                        :name="similarityIcon(modality.icon)"
-                        aria-hidden="true"
-                    /> {{ modality.label }}</span>
-                    <span
-                        v-if="unweighted"
-                        class="min-w-0 text-fg-muted xl:truncate"
-                        :title="`nicht gewichtet: ${unweighted}`"
-                    >nicht gewichtet: {{ unweighted }}</span>
-                    <span
-                        v-if="notComparable"
-                        class="shrink-0 whitespace-nowrap text-fg-muted"
-                    ><span
-                        class="inline-block h-2 w-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,var(--vc-color-fg-muted)_3px_5px)]"
-                        aria-hidden="true"
-                    /> nicht vergleichbar</span>
-                </div>
-            </li>
             <template
                 v-for="(row, index) in rows"
                 :key="row.patientId"
@@ -109,9 +84,7 @@ const emit = defineEmits<{ compare : [row : CompactRow] }>();
                     <h3 class="section-label mb-0 flex! items-center gap-1 text-fg! leading-4">
                         <DSimilarityLabel
                             :label="groupLabel(index)"
-                            size="xs"
-                            class="normal-case tracking-normal py-0!"
-                            :class="{ 'text-fg!': groupLabel(index)?.tone === 'NONE' }"
+                            class="normal-case tracking-normal"
                         />
                         <span
                             v-if="index === divider"

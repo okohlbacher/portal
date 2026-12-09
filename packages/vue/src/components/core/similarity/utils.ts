@@ -2,11 +2,11 @@ export const similarityFocus = 'focus:ring-0 focus:[box-shadow:none]! focus:not-
 
 export function toneClass(tone : string) {
     if (tone === 'HIGH') {
-        return 'bg-primary-600 text-on-primary dark:bg-primary-500 dark:text-bg';
+        return 'bg-success-500/20 text-success-800 dark:text-success-200';
     }
 
     if (tone === 'MEDIUM') {
-        return 'border border-primary-500 bg-primary-500/10 text-fg';
+        return 'bg-warning-500/20 text-warning-800 dark:text-warning-200';
     }
 
     if (tone === 'CONFLICT') {
@@ -14,7 +14,7 @@ export function toneClass(tone : string) {
     }
 
     if (tone === 'LOW') {
-        return 'text-fg font-semibold';
+        return 'bg-fg/10 text-fg font-semibold';
     }
 
     return ['EXACT', 'PARTIAL', 'WARN', 'INFO'].includes(tone) ? 'text-fg' : 'text-fg-muted font-normal';

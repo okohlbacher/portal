@@ -149,6 +149,7 @@ const groups = computed(() => {
                         ><VCIcon
                             v-if="group.modality.icon"
                             :name="similarityIcon(group.modality.icon)"
+                            class="text-criterion"
                             aria-hidden="true"
                         /> {{ group.modality.label }}</span> {{ group.group ?? '' }}
                     </span>

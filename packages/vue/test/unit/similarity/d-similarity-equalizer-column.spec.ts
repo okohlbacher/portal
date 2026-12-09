@@ -88,3 +88,33 @@ describe('DSimilarityEqualizerColumn', () => {
         wrapper.unmount();
     });
 });
+
+describe('DSimilarityEqualizerColumn', () => {
+    const sample = cases[0];
+
+    it('should step horizontally with ArrowLeft and ArrowRight like ArrowDown and ArrowUp', async () => {
+        const spec = sample.descriptor.parameters.find((p) => p.kind === 'WEIGHT_STEP')!;
+        const { wrapper } = mountComponent(DSimilarityEqualizerColumn, { spec, value: spec.options![1].value });
+
+        await flushPromises();
+
+        const slider = wrapper.get('[role=slider]');
+
+        await slider.trigger('keydown', { key: 'ArrowRight' });
+        await slider.trigger('keydown', { key: 'ArrowUp' });
+        await slider.trigger('keydown', { key: 'ArrowLeft' });
+        await slider.trigger('keydown', { key: 'ArrowDown' });
+        await slider.trigger('keydown', { key: 'End' });
+        await slider.trigger('keydown', { key: 'Home' });
+        expect(wrapper.emitted('update:value')).toEqual([
+            [spec.options![2].value],
+            [spec.options![2].value],
+            [spec.options![0].value],
+            [spec.options![0].value],
+            [spec.options!.at(-1)!.value],
+            [spec.options![0].value],
+        ]);
+        expect(wrapper.text()).toContain(spec.options![1].label);
+        wrapper.unmount();
+    });
+});

@@ -38,17 +38,17 @@ const searched = computed(() => {
             aria-live="polite"
             class="contents"
         >
-            <div class="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1 xl:flex-nowrap">
+            <div class="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p
                     v-if="counts"
-                    class="min-w-0 flex-[1_1_16rem] hyphens-none xl:flex xl:items-center xl:gap-1"
+                    class="flex-[1_1_16rem] hyphens-none xl:flex xl:items-center xl:gap-1"
                 >
                     <span
                         v-if="searched"
                         class="min-w-0 xl:truncate"
                         :title="searched"
                     >{{ searched }}{{ ' ' }}</span>
-                    <span class="shrink-0">
+                    <span class="xl:whitespace-nowrap">
                         {{ counts.checked.toLocaleString('de-DE') }} Fälle geprüft<span v-if="counts.eligible !== null">, davon
                             {{ counts.eligible.toLocaleString('de-DE') }} vergleichbar</span> ·
                         {{ counts.returned.toLocaleString('de-DE') }} angezeigt
@@ -62,16 +62,13 @@ const searched = computed(() => {
                 />
                 <p
                     v-if="counts && descriptor"
-                    class="flex min-w-0 max-w-full flex-wrap gap-x-0.5 gap-y-1 xl:shrink-0 xl:flex-nowrap"
+                    class="flex min-w-0 max-w-full flex-wrap gap-x-2 gap-y-1 xl:shrink-0 xl:flex-nowrap"
                 >
                     <span
                         v-for="label in descriptor.labels.filter((l) => (counts?.byLabel?.[l.id] ?? 0) > 0)"
                         :key="label.id"
                     >
-                        <DSimilarityLabel
-                            :label="label"
-                            size="xs"
-                        /> {{ counts.byLabel?.[label.id]?.toLocaleString('de-DE') }}
+                        <DSimilarityLabel :label="label" /> {{ counts.byLabel?.[label.id]?.toLocaleString('de-DE') }}
                     </span>
                 </p>
             </div>

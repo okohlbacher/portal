@@ -15,7 +15,7 @@ import {
 
 import DSimilarityGenericExplanation from '../../../src/components/core/similarity/DSimilarityGenericExplanation.vue';
 
-import DSimilarityRowItems from '../../../src/components/core/similarity/DSimilarityRowItems.vue';
+import DSimilarityResultRow from '../../../src/components/core/similarity/DSimilarityResultRow.vue';
 
 import { toCompactRow } from '@similarity-test-utils';
 
@@ -99,7 +99,7 @@ describe('DSimilarityGenericExplanation', () => {
 describe('DSimilarityGenericExplanation', () => {
     const fixture = cases[0];
 
-    it('should show explanation details and restrict row chips to the supplied row items', async () => {
+    it('should show explanation details and restrict the result row line to the supplied row items', async () => {
         const explanation = {
             matches: [
                 {
@@ -175,9 +175,18 @@ describe('DSimilarityGenericExplanation', () => {
         expect(wrapper.text()).toContain('(nicht gewertet)');
         wrapper.unmount();
 
-        const chips = mountComponent(DSimilarityRowItems, { items: [toCompactRow({ ...fixture.explained.row, explanation }).rowItems!] }).wrapper;
+        const row = mountComponent(DSimilarityResultRow, {
+            descriptor: fixture.descriptor,
+            row: toCompactRow({ ...fixture.explained.row, explanation }),
+        }).wrapper;
 
         await flushPromises();
+
+        const lines = row.findAll('dl > div').filter((entry) => !entry.find('dt').exists());
+
+        expect(lines).toHaveLength(1);
+
+        const chips = lines[0];
 
         expect(chips.text()).toContain('Indexmerkmal · Verwandt');
         expect(chips.text()).toContain('Messwert: eins / zwei');
@@ -186,7 +195,8 @@ describe('DSimilarityGenericExplanation', () => {
         expect(chips.text()).not.toContain('Stufe');
         expect(chips.text()).not.toContain('(Q)');
         expect(chips.text()).not.toContain('(nicht gewertet)');
-        chips.unmount();
+        expect(row.text()).not.toContain('Verborgener');
+        row.unmount();
     });
 });
 

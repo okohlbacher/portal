@@ -9,7 +9,7 @@ import { VCPlaceholder } from '@vuecs/placeholder';
         <div
             v-for="n in 3"
             :key="n"
-            class="flex h-[89px] flex-col justify-center gap-2 border-b border-border px-3 last:border-b-0"
+            class="flex h-[85px] flex-col justify-center gap-2 border-b border-border px-3 last:border-b-0"
         >
             <VCPlaceholder
                 animation="wave"

@@ -12,13 +12,20 @@ import { cases } from './helpers';
 enableAutoUnmount(afterEach);
 
 describe('DSimilarityLabel', () => {
-    it.each(['HIGH', 'MEDIUM', 'LOW', 'NONE'] as const)('should preserve the symbol and text for tone %s at either size', async (tone) => {
+    it.each([
+        ['HIGH', ['bg-success-500/20', 'text-success-800', 'dark:text-success-200']],
+        ['MEDIUM', ['bg-warning-500/20', 'text-warning-800', 'dark:text-warning-200']],
+        ['LOW', ['bg-fg/10', 'text-fg']],
+        ['NONE', ['text-fg-muted']],
+    ] as const)('should colour tone %s in one text-high pill shape and preserve the symbol and text', async (tone, colours) => {
         const label = { ...cases[0].descriptor.labels[0], tone };
-        const { wrapper } = mountComponent(DSimilarityLabel, { label, size: 'sm' });
+        const { wrapper } = mountComponent(DSimilarityLabel, { label });
 
         expect(wrapper.text()).toBe(`${label.symbol} ${label.text}`);
-        await wrapper.setProps({ size: 'xs' });
-        expect(wrapper.text()).toBe(`${label.symbol} ${label.text}`);
+        expect(wrapper.attributes('data-tone')).toBe(tone);
+        expect(wrapper.classes().filter((name) => /(^|:)(bg|text)-(?!xs$)/.test(name)).sort()).toEqual([...colours].sort());
+        expect(wrapper.classes()).toEqual(expect.arrayContaining(['rounded-full', 'px-1.5', 'text-xs']));
+        expect(wrapper.classes().filter((name) => /^(py-|border|text-sm$)/.test(name))).toEqual([]);
         await wrapper.setProps({ label: { ...label, symbol: '' } });
         expect(wrapper.text()).toBe(label.text);
     });

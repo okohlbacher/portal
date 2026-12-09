@@ -14,7 +14,7 @@ defineSlots<{
 
 const diagnosis = computed(() => [props.match.mainDiagnosis?.code, props.match.mainDiagnosis?.display].filter(Boolean).join(' '));
 const decision = computed(() => props.match.lastBoardDecision?.split('-').reverse().join('.'));
-const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` : 'kein Beschluss', diagnosis.value].filter(Boolean).join(' · '));
+const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` : 'kein Beschluss', diagnosis.value, props.match.solved ? 'gelöst' : ''].filter(Boolean).join(' · '));
 </script>
 
 <template>
@@ -25,9 +25,22 @@ const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` :
     >
         <div
             role="cell"
-            class="min-w-0 break-all font-mono text-sm"
+            class="flex min-w-0 items-baseline gap-2 font-mono text-sm"
         >
-            {{ match.id }}
+            <template v-if="match.shortId">
+                <span
+                    class="shrink-0 font-bold tracking-wide"
+                    aria-hidden="true"
+                    :title="`Pseudonym ${match.id}`"
+                >{{ match.shortId }}<span v-if="match.shortIdShared">*</span></span>
+                <span class="sr-only">
+                    Kurzkennung {{ match.shortId.split('').join(' ') }}{{ match.shortIdShared ? ', mehrfach vergeben' : '' }}
+                </span>
+            </template>
+            <span
+                v-else
+                class="min-w-0 break-all"
+            >{{ match.id }}</span>
         </div>
         <div
             role="cell"
@@ -57,7 +70,7 @@ const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` :
             role="cell"
             class="sr-only xl:not-sr-only xl:min-w-0"
             :title="diagnosis"
-            :aria-label="diagnosis || 'keine Diagnose'"
+            :aria-label="(diagnosis || 'keine Diagnose') + (match.solved ? ', gelöst' : '')"
         >
             <div
                 v-if="match.mainDiagnosis"
@@ -65,6 +78,10 @@ const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` :
             >
                 <span class="shrink-0 whitespace-nowrap font-mono">{{ match.mainDiagnosis.code }}</span>
                 <span class="truncate text-fg-muted">{{ match.mainDiagnosis.display }}</span>
+                <span
+                    v-if="match.solved"
+                    class="shrink-0 rounded-sm border border-border px-1 text-xs"
+                >gelöst</span>
             </div>
             <template v-else>
                 <span aria-hidden="true">–</span>

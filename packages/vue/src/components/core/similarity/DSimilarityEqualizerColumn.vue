@@ -18,12 +18,11 @@ const minimumIndex = computed(() => Math.max(0, props.spec.options?.findIndex((o
 const presetIndex = computed(() => Math.max(0, props.spec.options?.findIndex((o) => o.value === props.preset) ?? 0));
 const hover = ref<number>();
 const presetText = computed(() => `Vorgabe: ${props.spec.options?.find((o) => o.value === props.preset)?.label ?? '–'}`);
-function segmentHeight(segment : number) {
+function segmentGrow(segment : number) {
     const count = (props.spec.options?.length ?? 1) - 1;
     const weights = props.stepWeights;
-    const fraction = weights ? ((weights[segment] ?? 0) - (weights[segment - 1] ?? 0)) / (weights[count] || 1) : 1 / count;
 
-    return `max(0.5rem, calc((4.5rem - ${Math.max(0, count - 1) * 4}px) * ${fraction}))`;
+    return weights ? ((weights[segment] ?? 0) - (weights[segment - 1] ?? 0)) / (weights[count] || 1) : 1 / count;
 }
 function set(i : number) {
     const options = props.spec.options ?? [];
@@ -67,18 +66,18 @@ function pointer(event : MouseEvent) {
 
     const value = Number(segment.dataset.segment);
 
-    // Clicking the current top segment lowers the weight by one step.
+    // Clicking the current last segment lowers the weight by one step.
     set(index.value === value ? value - 1 : value);
 }
 </script>
 <template>
     <div
-        class="flex flex-col gap-2"
+        class="flex min-w-0 items-center gap-2"
         :data-parameter="spec.id"
     >
         <span
             v-if="!hideLabel"
-            class="row-start-1 text-xs font-semibold"
+            class="shrink-0 text-xs font-semibold"
         >{{ spec.label }}</span>
         <div
             role="slider"
@@ -91,7 +90,7 @@ function pointer(event : MouseEvent) {
             :aria-valuetext="`${spec.options?.[index]?.label ?? ''}${preset !== undefined && preset !== value ? ` (${presetText})` : ''}`"
             :title="`${spec.options?.[index]?.label ?? ''}${preset !== undefined && preset !== value ? ` (${presetText})` : ''}`"
             :aria-disabled="disabled"
-            class="relative mx-auto flex h-18 w-14 cursor-pointer flex-col-reverse gap-1
+            class="relative flex h-4 min-w-0 flex-1 cursor-pointer gap-0.5 rounded-sm
                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
             @keydown="key"
             @click="pointer"
@@ -102,19 +101,19 @@ function pointer(event : MouseEvent) {
                 :key="segment"
                 aria-hidden="true"
                 :data-segment="segment"
-                class="relative min-h-2 w-full rounded-md border"
-                :class="[segment <= (hover ?? index) ? 'border-transparent bg-primary-400 dark:bg-primary-500' : 'border-fg-muted bg-bg',
-                         hover !== undefined ? 'opacity-40' : '']"
-                :style="{ height: segmentHeight(segment) }"
+                class="relative h-full min-w-2 rounded-sm border"
+                :class="[segment <= (hover ?? index) ? 'border-transparent bg-criterion' : 'border-fg-muted/60 bg-bg',
+                         hover !== undefined ? 'opacity-50' : '']"
+                :style="{ flex: `${segmentGrow(segment)} 1 0` }"
                 @mouseenter="hover = segment"
             >
                 <span
                     v-if="preset !== undefined && preset !== value && segment === Math.max(1, presetIndex)"
-                    class="pointer-events-none absolute -left-1 right-0 border-t-2 border-fg"
-                    :class="presetIndex === 0 ? 'bottom-0' : 'top-0'"
+                    class="pointer-events-none absolute -top-1 -bottom-1 border-l-2 border-fg"
+                    :class="presetIndex === 0 ? 'left-0' : 'right-0'"
                 />
             </span>
         </div>
-        <span class="text-center text-xs font-semibold">{{ spec.options?.[index]?.label }}</span>
+        <span class="w-14 shrink-0 truncate text-xs font-semibold">{{ spec.options?.[index]?.label }}</span>
     </div>
 </template>

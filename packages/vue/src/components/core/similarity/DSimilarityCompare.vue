@@ -353,7 +353,10 @@ function retry() {
                                     class="flex flex-wrap items-center gap-3"
                                 >
                                     <h3 class="section-label mb-0 w-36">
-                                        <VCIcon :name="similarityIcon(descriptor.modalities[section.index]?.icon ?? '')" />
+                                        <VCIcon
+                                            class="text-criterion"
+                                            :name="similarityIcon(descriptor.modalities[section.index]?.icon ?? '')"
+                                        />
                                         {{ descriptor.modalities[section.index]?.label }}
                                     </h3>
                                     <div
@@ -372,7 +375,7 @@ function retry() {
                                             >
                                                 <div
                                                     v-if="section.assessable && section.s !== null"
-                                                    class="h-1 rounded-full bg-primary-400 dark:bg-primary-500"
+                                                    class="h-1 rounded-full bg-criterion"
                                                     :style="{
                                                         width: `${section.s *
                                                             (descriptor.modalityScale.kind === 'UNIT_INTERVAL' ? 100 : 1)}%`,

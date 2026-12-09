@@ -13,7 +13,6 @@ import {
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import { injectSimilarityRegistry } from './registry';
-import DSimilarityRadar from './DSimilarityRadar.vue';
 import { similarityIcon } from './icons';
 import { weightMinimum } from './weight-minimum';
 
@@ -80,7 +79,8 @@ const ParameterControl = defineComponent({
 <template>
     <section
         v-if="towers.length || rest.length || advanced.length || rules.length || filters?.some(f => f.visibility !== 'HIDDEN')"
-        class="rounded-md border border-border bg-bg px-3 py-2 text-xs"
+        class="grid gap-x-6 gap-y-3 text-xs"
+        :class="{ 'lg:grid-cols-2': towers.length }"
     >
         <p
             v-if="!towers.length && descriptor.modalities.some(m => queryAssessable?.[m.id] === false)"
@@ -91,7 +91,8 @@ const ParameterControl = defineComponent({
         </p>
         <section
             v-if="filters?.some((f) => f.visibility !== 'HIDDEN')"
-            class="mt-3 border-t border-border pt-3 first:mt-0 first:border-0 first:pt-0"
+            class="min-w-0"
+            :class="{ 'lg:col-start-2': towers.length }"
         >
             <div class="flex items-center gap-2">
                 <h3 class="section-label mb-0">
@@ -130,7 +131,7 @@ const ParameterControl = defineComponent({
         </section>
         <section
             v-if="towers.length"
-            class="mt-3 border-t border-border pt-3 first:mt-0 first:border-0 first:pt-0"
+            class="order-first min-w-0 lg:col-start-1 lg:row-span-4 lg:row-start-1"
         >
             <h3
                 v-if="towers.length"
@@ -145,28 +146,22 @@ const ParameterControl = defineComponent({
                 bestimmt die Reihenfolge der Liste
             </p>
             <div
-                v-if="towers.length"
-                class="grid grid-cols-[repeat(var(--narrow-cols),minmax(0,1fr))] gap-x-2 gap-y-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
-                :style="{ '--cols': towers.length <= 6 ? towers.length : Math.ceil(towers.length / 2),
-                          '--narrow-cols': towers.length <= 4 ? towers.length : Math.ceil(towers.length / 2) }"
+                class="mt-1 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5
+                       sm:grid-cols-[minmax(0,9rem)_minmax(0,20rem)_2.5rem]"
             >
                 <div
                     v-for="modality in towers"
                     :key="modality.id"
-
-                    class="row-span-4 grid min-w-0 grid-rows-subgrid [&>p]:row-start-4"
+                    class="col-span-2 grid grid-cols-subgrid items-center sm:col-span-3"
                 >
                     <span
-                        class="flex min-w-0 flex-col items-center text-center text-xs font-semibold hyphens-none"
+                        class="flex min-w-0 items-center gap-1.5 text-xs font-semibold hyphens-none"
                         lang="de"
                         :title="modality.label"
                     ><VCIcon
-                        class="shrink-0"
+                        class="shrink-0 text-criterion"
                         :name="similarityIcon(modality.icon)"
-                    /><span
-                        class="block w-full truncate"
-                        :title="modality.label"
-                    >{{ modality.label }}</span></span>
+                    /><span class="truncate">{{ modality.label }}</span></span>
                     <component
                         :is="registry.controls.get(modality.weight!.kind)"
                         :spec="modality.weight"
@@ -174,17 +169,11 @@ const ParameterControl = defineComponent({
                         :disabled="disabled(modality.weight!)"
                         :hide-label="true"
                         :step-weights="descriptor.aggregation.stepWeights ?? undefined"
-                        class="row-span-2 row-start-2 grid grid-rows-subgrid"
                         :preset="preset?.[modality.weight!.id]"
                         :minimum="weightMinimum(descriptor, parameters, modality.weight!)"
                         @update:value="update(modality.weight!, $event)"
                     />
-                    <p
-                        v-if="share(modality.weight!.id)"
-                        class="text-right text-xs tabular-nums text-fg-muted"
-                    >
-                        {{ share(modality.weight!.id) }}
-                    </p>
+                    <span class="hidden text-right text-xs tabular-nums text-fg-muted sm:inline">{{ share(modality.weight!.id) }}</span>
                 </div>
             </div>
             <p
@@ -198,18 +187,13 @@ const ParameterControl = defineComponent({
                 v-if="towers.length"
                 class="text-xs text-fg-muted"
             >
-                Klicken oder Pfeiltasten <VCIcon name="fa6-solid:arrow-up" /><VCIcon name="fa6-solid:arrow-down" />: Gewicht ändern
+                Klicken oder Pfeiltasten <VCIcon name="fa6-solid:arrow-left" /><VCIcon name="fa6-solid:arrow-right" />: Gewicht ändern
             </p>
-            <DSimilarityRadar
-                :descriptor="descriptor"
-                :parameters="parameters"
-                :preset="preset"
-                @update:parameter="(id, value) => emit('update:parameter', id, value)"
-            />
         </section>
         <section
             v-if="rules.length"
-            class="mt-3 border-t border-border pt-3 first:mt-0 first:border-0 first:pt-0"
+            class="min-w-0"
+            :class="{ 'lg:col-start-2': towers.length }"
         >
             <div class="flex items-center gap-2">
                 <h3 class="section-label mb-0">
@@ -243,7 +227,10 @@ const ParameterControl = defineComponent({
                     class="py-2"
                 >
                     <span class="text-xs font-semibold">
-                        <VCIcon :name="similarityIcon(modality.icon)" /> {{ modality.label }}
+                        <VCIcon
+                            class="text-criterion"
+                            :name="similarityIcon(modality.icon)"
+                        /> {{ modality.label }}
                     </span>
                     <div class="flex flex-wrap gap-3">
                         <div
@@ -258,7 +245,8 @@ const ParameterControl = defineComponent({
         </section>
         <section
             v-if="rest.length"
-            class="mt-3 border-t border-border pt-3 first:mt-0 first:border-0 first:pt-0"
+            class="min-w-0"
+            :class="{ 'lg:col-start-2': towers.length }"
         >
             <div class="flex items-center gap-2">
                 <h3 class="section-label mb-0">
@@ -298,7 +286,8 @@ const ParameterControl = defineComponent({
         </section>
         <section
             v-if="advanced.length"
-            class="mt-3 border-t border-border pt-3 first:mt-0 first:border-0 first:pt-0"
+            class="min-w-0"
+            :class="{ 'lg:col-start-2': towers.length }"
         >
             <div class="flex items-center gap-2">
                 <h3 class="section-label mb-0">

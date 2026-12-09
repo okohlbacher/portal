@@ -257,18 +257,18 @@ The descriptor supplies labels, symbols, modality icons, control options and the
 | --- | --- | --- | --- | --- |
 | Title | `text-2xl font-bold tracking-tight` | 24 / 32 px | Asap 700 | Page title |
 | Dialog title | `text-lg` | 18 / 28 px | Asap 700 | Comparison title |
-| Body | `text-sm` | 14 / 20 px | Nunito 300; pills 600 | Summaries, values, md form controls |
-| Small | `text-xs`, `section-label` | 12 / 16 px | Nunito 400; captions and counts 600 | Secondary text, headings, sm buttons |
+| Body | `text-sm` | 14 / 20 px | Nunito 300 | Summaries, values, md form controls |
+| Small | `text-xs`, `section-label` | 12 / 16 px | Nunito 400; captions, counts and label pills 600 | Secondary text, headings, sm buttons, label pills |
 
 Compared numbers use `tabular-nums`, decimal commas, two decimals for unit scores, one decimal plus ` %` for percentiles and integer percentages for shares. The root sets `lang="de"` and an explicit body size.
 
 | Role | Light | Dark | Second cue |
 | --- | --- | --- | --- |
 | Page / panels | `bg-bg`, `border-border` | Same tokens | Panel border |
-| HIGH label | `bg-primary-600 text-on-primary` | `bg-primary-500 text-bg` | Descriptor symbol and word, solid pill |
-| MEDIUM label | `bg-primary-500/10 border-primary-500 text-fg` | Same tokens | Symbol and word, border |
-| LOW label | `text-fg font-semibold` | Same tokens | Symbol and word, plain |
-| NONE / unknown label | `text-fg-muted font-normal` | Same tokens | Symbol and word, regular |
+| HIGH label | `bg-success-500/20 text-success-800` | `bg-success-500/20 text-success-200` | Descriptor symbol and word, green pill |
+| MEDIUM label | `bg-warning-500/20 text-warning-800` | `bg-warning-500/20 text-warning-200` | Symbol and word, amber pill |
+| LOW label | `bg-fg/10 text-fg font-semibold` | Same tokens | Symbol and word, grey pill |
+| NONE / unknown label | `text-fg-muted font-normal` | Same tokens | Symbol and word, no pill |
 | EXACT / PARTIAL | `border-border bg-bg text-fg` | Same tokens | Equals / approximation marker |
 | Conflict | `bg-error-500/10 text-error-800` | `bg-error-500/12 text-error-200` | Warning icon and “Widerspruch:” |
 | WARN note | `text-fg`, icon `text-warning-700` | Icon `text-warning-300` | Icon and “Hinweis:” |
@@ -281,16 +281,16 @@ Compared numbers use `tabular-nums`, decimal commas, two decimals for unit score
 | MUST feature | `border-2 border-primary-500` | Same token | Lock and state words |
 | IGNORE / inactive feature | `text-fg-muted` | Same token | Strike through feature only / “nicht verglichen” |
 | Selected preset / rule | Primary solid / primary tinted border | Same tokens | Check and pressed / checked state |
-| Focus | `outline-2 outline-offset-2 outline-primary-500` | Same token | Immediate keyboard outline; radar vertices use a 2 px circle |
+| Focus | `outline-2 outline-offset-2 outline-primary-500` | Same token | Immediate keyboard outline |
 | Hover / group strip | `bg-bg-muted`, primary border | Same tokens | Border or segment preview |
 | Rank flash | `bg-primary-500/10` | Same token | Live feedback |
 | Error / warning / info | vuecs semantic alert tokens | Theme mapping | Icon and message |
 
-The 10 rem radar sits below the towers, with a dashed preset outline only when customised; there is no share bar and no modality colour palette.
+Label pills share one shape (`rounded-full px-1.5 text-xs`, 16 px high) wherever they appear; there is no share bar and no modality colour palette.
 
 The index summary truncates at every width; compact result summaries keep two lines below 640 px. Their titles retain the full text. Compact MTB summaries put diagnosis, response/date and vital status before recommendation and demographics; RD summaries start with diagnosis, verification and genes. Null compact facts render nothing.
 
-Row why-items start with explicitly supplied row notes, capped at 60% of the available width. Matches use text markers `= ` and `≈ `; only the last visible item can shrink, and overflow is counted as `+n weitere`. Server relation text, including a molecular partner’s ` (nicht gewertet)`, passes through unchanged. Compact fact items have no `used` member; the comparison renders that flag from full facts.
+Explicitly supplied row notes are not shown in the row; they are the title of the row's label pill and stay in the comparison. Matches use text markers `= ` and `≈ `; only the last visible item can shrink, and overflow is counted as `+n weitere`. Server relation text, including a molecular partner’s ` (nicht gewertet)`, passes through unchanged. Compact fact items have no `used` member; the comparison renders that flag from full facts.
 
 The dialog `Patientenvergleich` contains a `table` with `rowgroup`, `row`, `rowheader` and `cell` roles, sticky `columnheader`s `Indexpatient` and `Vergleichsfall`, and the icon button `Schließen`. The optional `comparison` slot receives `summary` and `candidate`; the MTB/RD summaries render `variant="compare"` as one row per full fact, with the accessible marker `gleich` on equal non-null values. Without that slot, two full summaries remain available. One-sided disclosures use buttons with `aria-expanded` in their patient's column; closing restores focus to `Vergleichen`.
 

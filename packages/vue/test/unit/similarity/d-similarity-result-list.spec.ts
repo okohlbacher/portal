@@ -13,6 +13,7 @@ import {
     cases,
 } from './helpers';
 
+import { defineComponent, h } from 'vue';
 import DSimilarityResultList from '../../../src/components/core/similarity/DSimilarityResultList.vue';
 
 afterEach(async () => {
@@ -26,32 +27,59 @@ enableAutoUnmount(afterEach);
 describe('DSimilarityResultList', () => {
     const sample = cases[0];
 
-    it('should name weight-off modalities once in the header and explain missing cells accessibly', async () => {
+    it('should explain bars, faded and missing criteria once in the legend and per row accessibly', async () => {
         const row = structuredClone(sample.result.results[0]);
 
         row.modalities[0].w = 0;
         row.modalities[0].step = 0;
+        row.modalities[0].assessable = true;
+        row.modalities[0].s = 0.7;
         row.modalities[1].w = 1;
         row.modalities[1].step = 1;
         row.modalities[1].assessable = false;
 
-        const { wrapper } = mountComponent(DSimilarityResultList, { descriptor: sample.descriptor, rows: [row] });
+        const { wrapper } = mountComponent(DSimilarityResultList, { descriptor: sample.descriptor, rows: [row, { ...row, patientId: 'zweiter' }] });
 
         await flushPromises();
 
         const off = sample.descriptor.modalities[0].label;
         const missing = sample.descriptor.modalities[1].label;
+        const legends = wrapper.findAll('p').filter((p) => p.text().startsWith('Balken:'));
 
-        expect(wrapper.text()).toContain(`nicht gewichtet: ${off}`);
-
-        const unweighted = wrapper.get('[title^="nicht gewichtet:"]');
-
-        expect(unweighted.text()).toBe(unweighted.attributes('title'));
-        expect(unweighted.text()).toContain(off);
-        expect(unweighted.text()).not.toContain('nicht vergleichbar');
-        expect(wrapper.text()).toContain('nicht vergleichbar');
-        expect(wrapper.get('article').text()).not.toContain(`${off}:`);
+        expect(legends).toHaveLength(1);
+        expect(legends[0].text().replace(/\s+/g, ' ')).toBe('Balken: Übereinstimmung je Kriterium (0 bis 1) · blass: nicht gewichtet · nicht vergleichbar');
+        expect(legends[0].element.closest('ul')).toBeNull();
+        expect(wrapper.text()).not.toContain('nicht gewichtet:');
+        expect(wrapper.findAll('article')).toHaveLength(2);
+        expect(wrapper.get('article').text()).toContain(`${off}: 0,70, nicht gewichtet`);
         expect(wrapper.get('article').text()).toContain(`${missing}: nicht vergleichbar`);
+
+        await wrapper.setProps({ descriptor: { ...sample.descriptor, modalityScale: { kind: 'PERCENTILE', text: null } } });
+        expect(wrapper.findAll('p').find((p) => p.text().startsWith('Balken:'))!.text()).not.toContain('(0 bis 1)');
+        await wrapper.setProps({ descriptor: { ...sample.descriptor, modalityScale: { kind: 'NONE', text: null } } });
+        expect(wrapper.text()).not.toContain('Balken:');
+        await wrapper.setProps({ descriptor: sample.descriptor, rows: [] });
+        expect(wrapper.text()).not.toContain('Balken:');
+    });
+
+    it('should forward the summary slot and compare events of each row', async () => {
+        const rows = sample.result.results.slice(0, 2);
+        const summary = vi.fn((scope : { row : { patientId : string }, modality? : string }) => h('span', `S ${scope.row.patientId} ${scope.modality}`));
+        const onCompare = vi.fn();
+        const host = defineComponent({
+            setup: () => () => h(DSimilarityResultList, {
+                descriptor: sample.descriptor,
+                rows,
+                onCompare,
+            }, { summary }),
+        });
+        const { wrapper } = mountComponent(host);
+
+        await flushPromises();
+
+        expect(wrapper.findAll('article')[1].text()).toContain(`S ${rows[1].patientId} ${sample.descriptor.modalities[0].id}`);
+        await wrapper.findAll('button[aria-label="Vergleichen"]')[1].trigger('click');
+        expect(onCompare).toHaveBeenCalledWith(rows[1]);
     });
 
     it('should group each label change and mark the first group below the threshold', async () => {

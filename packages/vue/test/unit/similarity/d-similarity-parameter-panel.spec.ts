@@ -72,14 +72,21 @@ describe('DSimilarityParameterPanel', () => {
                 expect(label).toBeDefined();
                 expect(label).not.toBe(icon.element);
                 expect(label.textContent).toBe(modality.label);
-                expect(label.getAttribute('title')).toBe(modality.label);
                 expect(icon.element.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
                 expect(head.element.children).toHaveLength(2);
+
+                const row = head.element.parentElement!;
+                const slider = row.querySelector('[role=slider]')!;
+
+                expect(slider.getAttribute('aria-label')).toBe(fixture.descriptor.parameters.find((parameter) => parameter.modality === modality.id &&
+                    parameter.kind === 'WEIGHT_STEP')!.label);
+                expect(head.element.compareDocumentPosition(slider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+                expect(row.lastElementChild!.textContent).toMatch(/^(\d+ %|–)$/);
             }
         }
     });
 
-    it('should emit identical keyboard changes from a tower and its radar vertex', async () => {
+    it('should change weights through the towers only and show their shares and the hint without a radar', async () => {
         const fixture = cases[0];
         const { wrapper } = mountComponent(DSimilarityParameterPanel, {
             descriptor: fixture.descriptor,
@@ -89,19 +96,18 @@ describe('DSimilarityParameterPanel', () => {
 
         await flushPromises();
 
-        const tower = wrapper.findAllComponents(DSimilarityEqualizerColumn)[0];
-        const spec = tower.props('spec');
-        const vertex = wrapper.get(`svg [role=slider][aria-label="${spec.label}"]`);
+        const towers = wrapper.findAllComponents(DSimilarityEqualizerColumn);
 
-        await tower.get('[role=slider]').trigger('keydown', { key: 'ArrowDown' });
-        await vertex.trigger('keydown', { key: 'ArrowDown' });
-
-        const changes = wrapper.emitted('update:parameter')!;
-
-        expect(changes).toHaveLength(2);
-        expect(changes[0]).toEqual(changes[1]);
-        expect(vertex.attributes('aria-valuetext')).toBe(tower.get('[role=slider]').attributes('aria-valuetext'));
+        expect(towers.length).toBeGreaterThanOrEqual(3);
+        expect(wrapper.findAll('[role=slider]')).toHaveLength(towers.length);
+        expect(wrapper.find('svg [role=slider]').exists()).toBe(false);
+        expect(wrapper.find('[aria-label="Gewichte ändern"]').exists()).toBe(false);
+        expect(wrapper.find('polygon').exists()).toBe(false);
+        await towers[0].get('[role=slider]').trigger('keydown', { key: 'ArrowDown' });
+        expect(wrapper.emitted('update:parameter')).toHaveLength(1);
         expect(wrapper.text()).toContain('42 %');
+        expect(wrapper.text()).toContain('Klicken oder Pfeiltasten');
+        expect(wrapper.text()).toContain('Gewicht ändern');
     });
 
     describe.each(cases)('DSimilarityParameterPanel', (fixture) => {

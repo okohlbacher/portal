@@ -15,6 +15,10 @@ export default defineComponent({
             type: Boolean,
             default: false,
         },
+        label: {
+            type: String,
+            default: undefined,
+        },
     },
     emits: ['update:modelValue'],
     setup(props, { emit }) {
@@ -53,9 +57,14 @@ export default defineComponent({
                 <VCButton
                     color="neutral"
                     size="xs"
+                    :aria-label="label ?? 'Details'"
+                    :aria-expanded="extended ? 'true' : 'false'"
                     @click.prevent="toggleExtended"
                 >
-                    <VCIcon :name="extended ? 'fa6-solid:chevron-up' : 'fa6-solid:chevron-down'" />
+                    <VCIcon
+                        :name="extended ? 'fa6-solid:chevron-up' : 'fa6-solid:chevron-down'"
+                        aria-hidden="true"
+                    />
                 </VCButton>
             </div>
         </div>

@@ -5,8 +5,13 @@ import type { Explanation } from '@dnpm-dip/http-kit';
 import { computed, ref, watch } from 'vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
+import { formatDate } from '../../../utils';
 
-const props = defineProps<{ explanation : Explanation }>();
+const props = defineProps<{
+    explanation : Explanation,
+    /** Name of the criterion; heads rows whose items carry no group of their own. */
+    label? : string
+}>();
 const sides = ['query', 'candidate'] as const;
 const opened = ref({ query: true, candidate: true });
 const oneSided = computed(() => props.explanation.matches.filter((m) => !m.query || !m.candidate));
@@ -18,10 +23,11 @@ watch(() => props.explanation, () => {
 }, { immediate: true });
 
 function parts(value : string) {
-    return value.split(/(\(?\d{4}-\d{2}(?:-\d{2})?\)?)/g).map((text) => ({
-        text,
-        date: /^\(?\d{4}-\d{2}(?:-\d{2})?\)?$/.test(text),
-    }));
+    return value.split(/(\(?\d{4}-\d{2}(?:-\d{2})?\)?)/g).map((text) => {
+        const date = /^\(?\d{4}-\d{2}(?:-\d{2})?\)?$/.test(text);
+
+        return { text: date ? text.replace(/\d{4}-\d{2}(?:-\d{2})?/, (iso) => formatDate(iso)) : text, date };
+    });
 }
 function feature(value : Explanation['matches'][number]['query']) {
     return value ? `${value.display}${value.code !== null && value.code !== value.display ? ` (${value.code})` : ''}` : '–';
@@ -53,16 +59,9 @@ function feature(value : Explanation['matches'][number]['query']) {
                 class="col-span-full grid grid-cols-subgrid gap-y-1 py-1"
             >
                 <span
-                    role="cell"
-                    class="col-span-2 text-xs font-normal sm:col-span-1"
-                >
-                    <template v-if="match.relation?.tone === 'CONFLICT'"><VCIcon
-                        name="fa6-solid:triangle-exclamation"
-                        aria-hidden="true"
-                    /> Widerspruch:</template>
-                    <template v-else-if="match.relation?.tone === 'EXACT'">=</template>
-                    <template v-else-if="match.relation?.tone === 'PARTIAL'">≈</template>
-                </span>
+                    role="rowheader"
+                    class="max-sm:sr-only"
+                ><span class="sr-only">{{ match.group ?? label ?? 'Merkmal' }}</span></span>
                 <span
                     v-for="side in sides"
                     :key="side"
@@ -84,7 +83,14 @@ function feature(value : Explanation['matches'][number]['query']) {
                 <span
                     role="cell"
                     class="col-span-2 text-xs font-normal text-fg-muted sm:col-span-1"
-                >{{ match.relation?.text }}</span>
+                >
+                    <template v-if="match.relation?.tone === 'CONFLICT'"><VCIcon
+                        name="fa6-solid:triangle-exclamation"
+                        aria-hidden="true"
+                    /> Widerspruch: </template>
+                    <template v-else-if="match.relation?.tone === 'EXACT'"><span aria-hidden="true">= </span></template>
+                    <template v-else-if="match.relation?.tone === 'PARTIAL'"><span aria-hidden="true">≈ </span></template>{{ match.relation?.text }}
+                </span>
             </div>
         </template>
         <template
@@ -125,6 +131,12 @@ function feature(value : Explanation['matches'][number]['query']) {
                         class="text-xs font-normal text-fg-muted whitespace-nowrap"
                     >(nicht gewertet)</span>
                 </span>
+                <span
+                    role="cell"
+                    class="col-span-2 text-xs font-normal text-fg-muted sm:col-span-1"
+                ><template v-if="fact.query?.display && fact.query.display === fact.candidate?.display"><span
+                    aria-hidden="true"
+                >= </span>gleich</template></span>
             </div>
         </template>
         <div
@@ -157,9 +169,9 @@ function feature(value : Explanation['matches'][number]['query']) {
             class="col-span-full grid grid-cols-subgrid gap-y-1 py-1"
         >
             <span
-                role="cell"
-                class="hidden sm:block"
-            />
+                role="rowheader"
+                class="max-sm:sr-only"
+            ><span class="sr-only">{{ label ? `${label}: ohne Gegenstück` : 'Ohne Gegenstück' }}</span></span>
             <div
                 v-for="side in sides"
                 :key="side"

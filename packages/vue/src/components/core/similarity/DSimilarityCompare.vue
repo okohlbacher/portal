@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { extend } from '@vuecs/core';
-import { numberText, similarityFocus  } from './utils';
+import { shortId } from '@dnpm-dip/kit';
+import {
+    numberText,
+    patientHref,
+    scoreName,
+    similarityFocus,
+} from './utils';
 import type { Explanation, MetricDescriptor, ModalityScore } from '@dnpm-dip/http-kit';
 import {
     computed,
@@ -31,8 +37,13 @@ defineSlots<{
 const props = defineProps<{
     descriptor : MetricDescriptor,
     comparison : Comparison,
-    patient : unknown
+    patient : unknown,
+    useCase? : string,
+    indexPatientId? : string
 }>();
+const candidateCode = computed(() => shortId(props.comparison.row.patientId));
+const indexCode = computed(() => (props.indexPatientId ? shortId(props.indexPatientId) : ''));
+const dialogName = computed(() => (indexCode.value ? `Vergleich ${indexCode.value} mit ${candidateCode.value}` : `Vergleich mit ${candidateCode.value}`));
 const emit = defineEmits<{
     close : [],
     retry : [],
@@ -95,7 +106,7 @@ function sectionText(section : ModalityScore) {
     }
 
     if (!section.assessable) {
-        return 'nicht vergleichbar: Angaben fehlen bei einem der beiden Patienten';
+        return 'nicht vergleichbar: fehlende Angaben bei einem der beiden Patienten oder Kriterium nicht anwendbar';
     }
 
     return section.contribution === null ? '' : `Beitrag zur Reihenfolge ${numberText(section.contribution)}`;
@@ -152,7 +163,7 @@ function retry() {
     >
         <VCModalContent
             :theme-variant="{ size: 'xl' }"
-            aria-label="Patientenvergleich"
+            :aria-label="dialogName"
             aria-modal="true"
             :aria-describedby="undefined"
             class="flex! h-[90vh] min-h-[90vh] max-h-[90vh]! w-full flex-col gap-0! overflow-hidden rounded-md! border border-border bg-bg p-0!
@@ -167,16 +178,44 @@ function retry() {
                     tabindex="-1"
                     class="flex-1 sm:flex-none text-lg font-bold outline-none!"
                 >
-                    Patientenvergleich
+                    Vergleich <template v-if="indexCode">
+                        <span class="font-mono">{{ indexCode }}</span><span
+                            aria-hidden="true"
+                        > ↔ </span><span class="sr-only"> mit </span>
+                    </template><template
+                        v-else
+                    >
+                        mit
+                    </template><span class="font-mono">{{ candidateCode }}</span>
                 </VCModalTitle>
                 <p class="basis-full order-last sm:basis-auto sm:order-none flex flex-wrap items-center gap-1 text-sm tabular-nums text-fg-muted">
-                    <DSimilarityLabel :label="descriptor.labels.find((l) => l.id === comparison.row.label)" />
-                    Rang {{ comparison.row.rank }} · Rangwert
+                    <DSimilarityLabel
+                        :label="descriptor.labels.find((l) => l.id === comparison.row.label)"
+                        noun
+                    />
+                    Rang {{ comparison.row.rank }} · {{ scoreName(descriptor.aggregation.kind) }}
                     {{ numberText(comparison.row.S) }}
                 </p>
                 <VCButton
+                    v-if="useCase"
+                    as="a"
+                    :href="patientHref(useCase, comparison.row.patientId)"
+                    target="_blank"
+                    rel="noopener"
                     :theme-class="{ root: extend(similarityFocus) }"
                     class="ms-auto"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                >
+                    <VCIcon
+                        name="fa6-solid:arrow-up-right-from-square"
+                        aria-hidden="true"
+                    /> Patient öffnen<span class="sr-only"> {{ candidateCode }} (neuer Tab)</span>
+                </VCButton>
+                <VCButton
+                    :theme-class="{ root: extend(similarityFocus) }"
+                    :class="{ 'ms-auto': !useCase }"
                     color="neutral"
                     variant="ghost"
                     size="xs"
@@ -215,6 +254,7 @@ function retry() {
                             :descriptor="descriptor"
                             :row="comparison.explained!"
                             :modality="null"
+                            label="Einstufung"
                             variant="compare"
                         />
                     </div>
@@ -396,6 +436,7 @@ function retry() {
                                 :descriptor="descriptor"
                                 :row="comparison.explained"
                                 :modality="section.modality"
+                                :label="descriptor.modalities[section.index]?.label"
                                 variant="compare"
                             />
                         </template>

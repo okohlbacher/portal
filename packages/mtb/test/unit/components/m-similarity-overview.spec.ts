@@ -51,7 +51,7 @@ describe('MSimilarityOverview', () => {
             await toggle.trigger('click');
             expect(toggle.attributes('aria-expanded')).toBe('true');
             expect(toggle.text()).toBe('Weniger anzeigen');
-            expect(wrapper.text()).toContain(`objektives Ansprechen (CR/PR): ${result.overview.responders}`);
+            expect(wrapper.text()).toContain(`Objektives Ansprechen (CR/PR): ${result.overview.responders} von ${result.overview.evaluable} auswertbaren Fällen`);
             await toggle.trigger('click');
             expect(toggle.attributes('aria-expanded')).toBe('false');
         } finally {
@@ -86,7 +86,7 @@ describe('MSimilarityOverview', () => {
                 'Mit Empfehlung': '30',
                 'Therapie begonnen': '25',
                 Auswertbar: '20',
-                Ansprechen: '9',
+                Ansprechen: '9 von 20 auswertbaren Fällen',
                 CR: '2',
                 PR: '3',
                 MR: '4',
@@ -113,8 +113,8 @@ describe('MSimilarityOverview', () => {
                 overview.withRecommendation,
                 overview.therapyStarted,
                 overview.evaluable,
-                overview.responders,
-                ...Object.values(overview.bestResponse),
+                overview.evaluable ? `${overview.responders} von ${overview.evaluable} auswertbaren Fällen` : overview.responders,
+                ...(overview.evaluable === 0 ? [] : Object.values(overview.bestResponse)),
             ].map(String));
         });
 
@@ -165,11 +165,57 @@ describe('MSimilarityOverview', () => {
         if (overview.withRecommendation !== null) {
             expect(compact.text()).toContain(`${overview.withRecommendation} mit Empfehlung`);
             expect(compact.text()).toContain(`${overview.evaluable} mit Verlaufsdaten`);
-            expect(compact.text()).toContain(`objektives Ansprechen (CR/PR): ${overview.responders}`);
+            expect(compact.text()).toContain(`Objektives Ansprechen (CR/PR): ${overview.responders} von ${overview.evaluable} auswertbaren Fällen`);
         } else {
             expect(compact.text()).not.toContain('–');
         }
 
         expect(full.findAll('dl[role]')).toHaveLength(0);
+    });
+
+    it('should not report a response distribution when no case has follow-up data', () => {
+        const overview = {
+            ...result.overview,
+            hits: 42,
+            withRecommendation: 42,
+            therapyStarted: 0,
+            evaluable: 0,
+            responders: 0,
+            bestResponse: {
+                CR: 0,
+                PR: 0,
+                MR: 0,
+                SD: 0,
+                PD: 0,
+            },
+        };
+        const compact = mountModuleComponent(MSimilarityOverview, {
+            overview, 
+            hitLabel: 'mittel', 
+            variant: 'compact', 
+        }).wrapper;
+        const full = mountModuleComponent(MSimilarityOverview, { overview }).wrapper;
+
+        expect(compact.text()).toContain('42 Treffer (Übereinstimmung ab mittel): 42 mit Empfehlung · 0 mit begonnener Therapie');
+        expect(compact.text()).toContain('Keine Verlaufsdaten: Ansprechen nicht auswertbar.');
+        expect(compact.text()).not.toContain('Bestes Ansprechen');
+        expect(compact.text()).not.toContain('CR 0');
+        expect(compact.text()).not.toContain('(CR/PR): 0');
+        expect(summaryValues(full).Ansprechen).toBe('nicht auswertbar (keine Verlaufsdaten)');
+        expect(full.find('h2').exists()).toBe(false);
+    });
+
+    it('should format counts for German readers and name the hit threshold when nothing reaches it', () => {
+        const overview = {
+            ...result.overview,
+            hits: 1556,
+            withRecommendation: 1368,
+        };
+        const compact = mountModuleComponent(MSimilarityOverview, { overview, variant: 'compact' }).wrapper;
+        const empty = mountModuleComponent(MSimilarityOverview, { overview: { ...overview, hits: 0 }, hitLabel: 'mittel' }).wrapper;
+
+        expect(compact.text()).toContain('1.556 Treffer');
+        expect(compact.text()).toContain('1.368 mit Empfehlung');
+        expect(empty.get('[role=status]').text()).toBe('Kein Treffer (Übereinstimmung ab mittel); die Liste zeigt schwächere Übereinstimmungen.');
     });
 });

@@ -17,8 +17,7 @@ export default defineComponent({
 <template>
     <div class="entity-card">
         <div v-if="entity.localization">
-            <strong>Lokalisierung</strong>
-            <DCodingCommaList :items="entity.localization" />
+            <strong>Lokalisierung</strong> <DCodingCommaList :items="entity.localization" />
         </div>
 
         <div class="flex flex-row">
@@ -26,30 +25,34 @@ export default defineComponent({
                 class="flex flex-col"
                 style="flex: 1 1 0;"
             >
-                <h6>3'</h6>
+                <h4 class="text-sm font-semibold text-fg!">
+                    5'-Partner
+                </h4>
                 <div>
-                    <strong>Gene</strong> {{ entity.fusionPartner3prime.gene.display }}
+                    <strong>Gen</strong> {{ entity.fusionPartner5prime.gene.display }}
+                </div>
+                <div v-if="entity.fusionPartner5prime.chromosome">
+                    <strong>Chromosom</strong> <small>{{ entity.fusionPartner5prime.chromosome }}</small>
                 </div>
                 <div>
-                    <strong>Chromosome</strong> <small>{{ entity.fusionPartner3prime.chromosome }}</small>
-                </div>
-                <div>
-                    <strong>Position</strong> <small>{{ entity.fusionPartner3prime.position }}</small>
+                    <strong>Position</strong> <small>{{ entity.fusionPartner5prime.position }}</small>
                 </div>
             </div>
             <div
                 class="flex flex-col"
                 style="flex: 1 1 0;"
             >
-                <h6>5'</h6>
+                <h4 class="text-sm font-semibold text-fg!">
+                    3'-Partner
+                </h4>
                 <div>
-                    <strong>Gene</strong> {{ entity.fusionPartner5prime.gene.display }}
+                    <strong>Gen</strong> {{ entity.fusionPartner3prime.gene.display }}
+                </div>
+                <div v-if="entity.fusionPartner3prime.chromosome">
+                    <strong>Chromosom</strong> <small>{{ entity.fusionPartner3prime.chromosome }}</small>
                 </div>
                 <div>
-                    <strong>Chromosome</strong> <small>{{ entity.fusionPartner5prime.chromosome }}</small>
-                </div>
-                <div>
-                    <strong>Position</strong> <small>{{ entity.fusionPartner5prime.position }}</small>
+                    <strong>Position</strong> <small>{{ entity.fusionPartner3prime.position }}</small>
                 </div>
             </div>
         </div>

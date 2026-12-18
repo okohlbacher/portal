@@ -1292,7 +1292,49 @@ describe('SimilarityWorkspaceStore', () => {
             },
         });
         await store.apply();
-        expect(store.requeryReason.value).toContain(` – ${label.symbol} ${label.text} ${old} → ${old + 1}`);
+        expect(store.requeryReason.value).toContain(` – ${label.text} ${old} → ${old + 1}`);
+        expect(store.requeryReason.value).not.toContain(label.symbol);
+        store.reset();
+    });
+
+    it('should leave the lowest label out of the change notice and format counts for German readers', async () => {
+        const { api } = apiFor(sample);
+        const store = createSimilarityWorkspaceStore({ registry: createSimilarityRegistry() });
+
+        await store.load(api, 'MTB', sample.view.patientId);
+
+        const lowest = sample.descriptor.labels.find((l) => l.rank === 0)!;
+        const top = sample.descriptor.labels[0];
+
+        api.search.mockResolvedValueOnce({
+            ...sample.result,
+            counts: {
+                ...sample.result.counts,
+                byLabel: {
+                    ...sample.result.counts.byLabel, 
+                    [lowest.id]: 5951, 
+                    [top.id]: 1234, 
+                },
+            },
+        });
+        await store.apply();
+        expect(store.requeryReason.value).toContain(`${top.text} ${sample.result.counts.byLabel![top.id]} → 1.234`);
+        expect(store.requeryReason.value).not.toContain(` ${lowest.text} `);
+        store.reset();
+    });
+
+    it('should start with a requested preset, matched without regard to case, and fall back to the default', async () => {
+        const { api } = apiFor(sample);
+        const store = createSimilarityWorkspaceStore({ registry: createSimilarityRegistry() });
+        const other = sample.descriptor.presets.find((p) => p.id !== sample.view.defaultPreset)!;
+
+        await store.load(api, 'MTB', sample.view.patientId, { preset: other.id.toLowerCase() });
+        expect(store.profile.value?.preset).toBe(other.id);
+        expect(api.search).toHaveBeenCalledTimes(1);
+        expect(api.search.mock.calls[0][0].preset).toBe(other.id);
+
+        await store.load(api, 'MTB', sample.view.patientId, { preset: 'gibt-es-nicht' });
+        expect(store.profile.value?.preset).toBe(sample.view.defaultPreset);
         store.reset();
     });
 });

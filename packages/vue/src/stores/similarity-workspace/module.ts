@@ -94,6 +94,8 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
     const requeryReason = ref('');
     const message = ref('');
     const errorTitle = ref('');
+    /** HTTP status of the last failure, e.g. 404 when the index patient does not exist. */
+    const errorStatus = ref<number | null>(null);
     let feedbackTimer : ReturnType<typeof setTimeout> | undefined;
     function feedback(text : string) {
         clearTimeout(feedbackTimer);
@@ -256,6 +258,7 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
     }
     function fail(error : unknown, operation = 'Suche') {
         errorTitle.value = statusCode(error) ? `HTTP ${statusCode(error)}` : '';
+        errorStatus.value = statusCode(error) ?? null;
         status.value = 'error';
         message.value = errorText(error, operation);
     }
@@ -312,7 +315,10 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
             status.value = 'current';
 
             if (previousCounts) {
-                const changes = descriptor.value.labels.filter((l) => previousCounts[l.id] !== parsed.counts.byLabel?.[l.id]).map((l) => ` – ${l.symbol} ${l.text} ${previousCounts[l.id] ?? 0} → ${parsed.counts.byLabel?.[l.id] ?? 0}`).join('');
+                const changes = descriptor.value.labels
+                    .filter((l) => l.rank > 0 && previousCounts[l.id] !== parsed.counts.byLabel?.[l.id])
+                    .map((l) => ` – ${l.text} ${(previousCounts[l.id] ?? 0).toLocaleString('de-DE')} → ${(parsed.counts.byLabel?.[l.id] ?? 0).toLocaleString('de-DE')}`)
+                    .join('');
 
                 feedback(`Ergebnis aktualisiert${changes}`);
             }
@@ -324,7 +330,7 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
     }
     // ---- Workspace loading
 
-    async function loadMetric(id : string, token : number, retainedLimit? : number) {
+    async function loadMetric(id : string, token : number, retainedLimit? : number, requestedPreset? : string) {
         closeComparison();
 
         if (!api || !config.value) {
@@ -354,11 +360,24 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
 
             const d = config.value.metrics.find((m) => m.id === id)!;
 
-            profile.value = {
-                ...structuredClone(parsed.request),
-                preset: parsed.defaultPreset,
-                limit: retainedLimit ?? config.value.limits.defaultLimit,
-            };
+            const limit = retainedLimit ?? config.value.limits.defaultLimit;
+            const presetId = requestedPreset ?
+                d.presets.find((p) => p.id.toLowerCase() === requestedPreset.toLowerCase())?.id :
+                undefined;
+
+            profile.value = presetId && presetId !== parsed.defaultPreset ?
+                effectiveProfile(
+                    d,
+                    presetId,
+                    { limit, minLabel: parsed.request.minLabel },
+                    parsed.presetFeatureStates,
+                    config.value.filters,
+                ) as EffectiveProfile :
+                {
+                    ...structuredClone(parsed.request),
+                    preset: parsed.defaultPreset,
+                    limit,
+                };
 
             if (profile.value.metric !== d.id) {
                 throw new Error('Unpassende Metrik');
@@ -373,7 +392,12 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
         }
     }
     /** Loads configuration and the patient's selected metric, then performs the initial search. */
-    async function load(client : ISimilarityAPI, inputUseCase : UseCase | Lowercase<UseCase>, id : string) {
+    async function load(
+        client : ISimilarityAPI,
+        inputUseCase : UseCase | Lowercase<UseCase>,
+        id : string,
+        options : { preset? : string } = {},
+    ) {
         closeComparison();
         feedback('');
 
@@ -411,7 +435,7 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
 
         const offered = cfg.metrics.some((m) => m.id === metric);
 
-        await loadMetric(offered ? metric! : cfg.defaultMetric, token);
+        await loadMetric(offered ? metric! : cfg.defaultMetric, token, undefined, options.preset);
     }
     // ---- Profile actions
 
@@ -684,6 +708,7 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
         message.value = '';
         requeryReason.value = '';
         errorTitle.value = '';
+        errorStatus.value = null;
         patientId = '';
     }
     /** Clears the workspace and all session-scoped availability, site and metric caches. */
@@ -727,6 +752,7 @@ export function createSimilarityWorkspaceStore(options : { registry : Similarity
         status,
         message,
         errorTitle,
+        errorStatus,
         requeryReason,
         availability,
         ensureConfig,

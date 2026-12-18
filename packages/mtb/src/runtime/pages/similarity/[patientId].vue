@@ -1,10 +1,20 @@
 <script setup lang="ts">
-import { computed, resolveComponent } from 'vue';
+import { computed, ref, resolveComponent } from 'vue';
 import { shortId } from '@dnpm-dip/kit';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
-import { DSimilarityWorkspace, PageMetaKey, getPatientDirectoryFrom } from '@dnpm-dip/vue';
-import { definePageMeta, useRoute } from '#imports';
+import {
+    DPatientCodeResolver,
+    DSimilarityWorkspace,
+    PageMetaKey,
+    getPatientDirectoryFrom,
+} from '@dnpm-dip/vue';
+import { 
+    definePageMeta, 
+    navigateTo, 
+    useHead, 
+    useRoute, 
+} from '#imports';
 import { injectHTTPClient } from '../../core/http-client';
 import { PermissionName } from '../../domains';
 import MSimilarityPatientSummary from '../../components/core/similarity/MSimilarityPatientSummary.vue';
@@ -35,13 +45,40 @@ const backLink = computed(() => {
                 return url.pathname + url.search + url.hash;
             }
         } catch {
-            return '/mtb';
+            return '/mtb/patients';
         }
     }
 
-    return '/mtb';
+    // A direct or shared link has no search to return to: offer the own cases instead.
+    return '/mtb/patients';
 });
-const indexCode = computed(() => shortId(String(route.params.patientId)));
+const patientId = computed(() => String(route.params.patientId));
+// While a short code in the address is unresolved it is shown as typed, never hashed into another code.
+const codeState = ref('pass');
+const indexCode = computed(() => (codeState.value === 'pass' ? shortId(patientId.value) : patientId.value.trim().toUpperCase()));
+const indexMissing = ref(false);
+// An unresolved address names no patient: neither title, heading nor subtitle may claim an index patient (WCAG 2.4.2).
+const missing = computed(() => codeState.value === 'miss' || (codeState.value === 'pass' && indexMissing.value));
+
+useHead({ title: computed(() => (missing.value ? 'Patient nicht gefunden · MTB' : undefined)) });
+
+function similarityPath(pseudonym : string) {
+    const query = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(route.query ?? {})) {
+        if (typeof value === 'string') {
+            query.set(key, value);
+        }
+    }
+
+    const search = query.toString();
+
+    return `/mtb/similarity/${encodeURIComponent(pseudonym)}${search ? `?${search}` : ''}`;
+}
+const preset = computed(() => (typeof route.query?.profil === 'string' ? route.query.profil : undefined));
+function updatePreset(id : string) {
+    void navigateTo({ query: { ...route.query, profil: id.toLowerCase() } }, { replace: true });
+}
 const backLabel = computed(() => {
     const path = backLink.value.split(/[?#]/)[0] ?? '';
 
@@ -55,6 +92,9 @@ const backLabel = computed(() => {
 
     return /^\/mtb\/query\/[^/]+\/patients$/.test(path) ? 'Zur Trefferliste' : 'Zur Suche';
 });
+// The record of the index patient, unless the page was opened from that record (then the back link leads there).
+const indexRecord = computed(() => (codeState.value === 'pass' && !missing.value && backLabel.value !== 'Zum Patienten' ?
+    `/mtb/patients/${encodeURIComponent(patientId.value)}` : undefined));
 </script>
 <template>
     <main
@@ -74,13 +114,30 @@ const backLabel = computed(() => {
                     class="mb-0 text-xl sm:text-2xl font-bold tracking-tight"
                     tabindex="-1"
                 >
-                    Ähnliche Patienten
+                    {{ missing ? 'Patient nicht gefunden' : 'Ähnliche Patienten' }}
                 </h1>
                 <p
-                    class="mb-0 truncate text-sm text-fg-muted"
-                    :title="`Pseudonym ${String(route.params.patientId)}`"
+                    v-if="missing"
+                    class="mb-0 text-sm break-words text-fg-muted"
                 >
-                    Molekulares Tumorboard · Indexpatient <span class="font-mono font-bold text-fg">{{ indexCode }}</span>
+                    Ähnliche Patienten – kein Indexpatient<span class="max-sm:hidden"> · Molekulares Tumorboard</span>
+                </p>
+                <p
+                    v-else
+                    class="mb-0 text-sm break-words text-fg-muted"
+                >
+                    <span :title="codeState === 'pass' ? `Pseudonym ${patientId}` : undefined">Indexpatient <span
+                        class="font-mono font-bold text-fg"
+                    >{{ indexCode }}</span></span><span
+                        class="max-sm:hidden"
+                    > · Molekulares Tumorboard</span><template v-if="indexRecord">
+                        · <NuxtLink
+                            :to="indexRecord"
+                            class="inline-block py-0.5 font-medium text-fg underline! underline-offset-2"
+                        ><span class="max-sm:hidden">Indexpatient öffnen</span><span class="sm:hidden">Akte öffnen</span><span
+                            class="sr-only"
+                        > ({{ indexCode }})</span></NuxtLink>
+                    </template>
                 </p>
             </div>
             <VCButton
@@ -114,31 +171,42 @@ const backLabel = computed(() => {
                 />
             </VCButton>
         </header>
-        <DSimilarityWorkspace
-            :api="api"
-            use-case="MTB"
-            :patient-id="String(route.params.patientId)"
+        <DPatientCodeResolver
+            use-case="mtb"
+            :patient-id="patientId"
+            :to="similarityPath"
+            @state="codeState = $event"
         >
-            <template #summary="{ summary, variant, modality }">
-                <MSimilarityPatientSummary
-                    :summary="summary"
-                    :variant="variant"
-                    :modality="modality"
-                />
-            </template>
-            <template #comparison="{ summary, candidate }">
-                <MSimilarityPatientSummary
-                    :summary="summary"
-                    :candidate="candidate"
-                    variant="compare"
-                />
-            </template>
-            <template #overview="{ overview, variant }">
-                <MSimilarityOverview
-                    :overview="overview"
-                    :variant="variant"
-                />
-            </template>
-        </DSimilarityWorkspace>
+            <DSimilarityWorkspace
+                :api="api"
+                use-case="MTB"
+                :patient-id="patientId"
+                :preset="preset"
+                @update:preset="updatePreset"
+                @index-missing="indexMissing = $event"
+            >
+                <template #summary="{ summary, variant, modality }">
+                    <MSimilarityPatientSummary
+                        :summary="summary"
+                        :variant="variant"
+                        :modality="modality"
+                    />
+                </template>
+                <template #comparison="{ summary, candidate }">
+                    <MSimilarityPatientSummary
+                        :summary="summary"
+                        :candidate="candidate"
+                        variant="compare"
+                    />
+                </template>
+                <template #overview="{ overview, variant, hitLabel }">
+                    <MSimilarityOverview
+                        :overview="overview"
+                        :hit-label="hitLabel"
+                        :variant="variant"
+                    />
+                </template>
+            </DSimilarityWorkspace>
+        </DPatientCodeResolver>
     </main>
 </template>

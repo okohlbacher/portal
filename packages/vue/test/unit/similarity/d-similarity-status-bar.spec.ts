@@ -1,3 +1,4 @@
+import { defineComponent, h } from 'vue';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import {
     afterEach,
@@ -68,43 +69,25 @@ describe('DSimilarityStatusBar', () => {
 });
 
 describe('DSimilarityStatusBar', () => {
-    describe('DSimilarityStatusBar', () => {
-        it('should omit an empty searched-pools line', async () => {
-            const rd = cases[1];
-            const { wrapper } = mountComponent(DSimilarityStatusBar, {
-                filters: rd.config.filters,
-                parameters: Object.fromEntries(rd.config.filters.map((filter) => [filter.id, false])),
-                warnings: [],
-            });
-
-            await flushPromises();
-
-            expect(wrapper.text()).not.toContain('Durchsucht:');
-        });
-    });
-});
-
-describe('DSimilarityStatusBar', () => {
-    it('should show selected case filters and readable counts without zero label counts', async () => {
+    it('should show readable counts without zero label counts and keep the controls on the same line', async () => {
         const fixture = cases[1];
-        const filters = fixture.config.filters.filter((f) => f.kind === 'BOOLEAN');
-        const parameters = Object.fromEntries(filters.map((f, index) => [f.id, index !== 0]));
         const { descriptor } = fixture;
-        const counts = { ...fixture.result.counts, byLabel: Object.fromEntries(descriptor.labels.map((l, index) => [l.id, index])) };
-        const { wrapper } = mountComponent(DSimilarityStatusBar, {
-            counts,
-            descriptor,
-            warnings: [],
-            filters,
-            parameters,
-        });
+        const counts = {
+            ...fixture.result.counts,
+            checked: 10328,
+            byLabel: Object.fromEntries(descriptor.labels.map((l, index) => [l.id, index * 1000])),
+        };
+        const host = defineComponent({ setup: () => () => h(DSimilarityStatusBar, { counts, descriptor }, { default: () => h('span', { 'data-testid': 'controls' }, 'Steuerung') }) });
+        const { wrapper } = mountComponent(host);
 
         await flushPromises();
 
-        expect(wrapper.text()).toContain(`Durchsucht: ${filters.slice(1).map((f) => f.label).join(' und ')}`);
-        expect(wrapper.text()).toContain(`${filters.slice(1).map((f) => f.label).join(' und ')} · ${counts.checked}`);
-        expect(wrapper.text()).toContain(`${counts.checked} Fälle geprüft, davon ${counts.eligible} vergleichbar · ${counts.returned} angezeigt`);
-        expect(wrapper.text()).not.toContain(`${descriptor.labels[0].text}: 0`);
+        expect(wrapper.text()).not.toContain('Durchsucht:');
+        expect(wrapper.text()).toContain(`10.328 Fälle geprüft, davon ${counts.eligible!.toLocaleString('de-DE')} vergleichbar · ${counts.returned} angezeigt`);
+        expect(wrapper.text()).toContain('1.000');
+        expect(wrapper.text()).not.toContain(`${descriptor.labels[0].text} 0`);
+        expect(wrapper.find('[data-testid=controls]').exists()).toBe(true);
+        expect(wrapper.find('[aria-live=polite] [data-testid=controls]').exists()).toBe(false);
         wrapper.unmount();
     });
 });

@@ -83,3 +83,40 @@ it.each([[false, true], [true, false], [false, false], [true, true]])('checks di
     });
     usePatientDirectoryStore(pinia).reset();
 });
+
+it('names a failed lookup "Patient nicht gefunden" in title and heading', async () => {
+    vi.mocked(authup.usePermissionCheckState).mockImplementation(() => ({ allowed: ref(true), settled: ref(true) }));
+    vi.spyOn(nuxt, 'useRoute').mockReturnValue({ params: { patientId: 'ZZZZZZ' }, query: {} } as never);
+    vi.mocked(nuxt.useHead).mockClear();
+
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] });
+
+    await router.push('/mtb/patients/ZZZZZZ');
+
+    const session = () => ({
+        id: 'directory',
+        mode: { code: 'local' },
+        expiresAfter: 600,
+        peers: [],
+        submittedAt: new Date().toISOString(),
+        lastUpdate: new Date().toISOString(),
+        querier: 'tester',
+    });
+    const { wrapper, pinia } = mountComponent(Page, {}, {
+        'POST /mtb/queries': session,
+        'GET /mtb/queries/directory': session,
+        'POST /mtb/queries/directory/patient-directory:lookup': () => ({ entries: [], size: 0 }),
+    }, {
+        onApp: (app) => {
+            app.use(router); 
+        }, 
+    });
+    const head = vi.mocked(nuxt.useHead).mock.calls[0]![0] as { title: { value: string | undefined } };
+
+    expect(head.title.value).toBeUndefined();
+    await flushPromises();
+    expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym oder dieser Kurzkennung');
+    expect(head.title.value).toBe('Patient nicht gefunden · MTB');
+    expect(wrapper.get('h1').text()).toBe('Patient nicht gefunden');
+    usePatientDirectoryStore(pinia).reset();
+});

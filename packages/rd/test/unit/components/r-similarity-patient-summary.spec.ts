@@ -50,11 +50,11 @@ describe('RSimilarityPatientSummary', () => {
 
         indexFacts.findAllComponents(DFact).forEach((fact, index) => {
             const label = fact.props('label');
-            const row = rows.find((entry) => entry.get('[role=rowheader]').text().replace(/^=\s*gleich\s*/, '') === label)!;
+            const row = rows.find((entry) => entry.get('[role=rowheader]').text() === label)!;
             const cells = row.findAll('[role=cell]');
 
-            expect(rows.filter((entry) => entry.get('[role=rowheader]').text().replace(/^=\s*gleich\s*/, '') === label)).toHaveLength(1);
-            expect(cells).toHaveLength(2);
+            expect(rows.filter((entry) => entry.get('[role=rowheader]').text() === label)).toHaveLength(1);
+            expect(cells).toHaveLength(3);
             expect(cells[0].text().replace(/\s+/g, ' ')).toBe(fact.text().slice(label.length).trim().replace(/\s+/g, ' '));
             expect(cells[1].text().replace(/\s+/g, ' ')).toBe(candidateFacts.findAllComponents(DFact)[index].text().slice(label.length).trim().replace(/\s+/g, ' '));
         });
@@ -233,8 +233,8 @@ describe('RSimilarityPatientSummary', () => {
             const cells = row.findAll('[role=cell]');
             const equal = cells[0].text() === cells[1].text() && cells[0].text() !== '–';
 
-            expect(row.get('[role=rowheader]').text().includes('gleich')).toBe(equal);
-            expect(row.get('[role=rowheader]').text().includes('=')).toBe(equal);
+            expect(cells[2].text()).toBe(equal ? '= gleich' : '');
+            expect(row.get('[role=rowheader]').text()).not.toContain('gleich');
         }
     });
     it('should put the outcome facts first in the compact summary', () => {

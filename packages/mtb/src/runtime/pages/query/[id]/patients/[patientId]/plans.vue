@@ -1,5 +1,5 @@
 <script lang="ts">
-import { DCodingCommaList } from '@dnpm-dip/vue';
+import { DCodingCommaList, formatDate } from '@dnpm-dip/vue';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
 import { defineNuxtComponent } from '#app';
@@ -16,6 +16,18 @@ export default defineNuxtComponent({
             type: Object as PropType<PatientRecord>,
             required: true,
         },
+    },
+    setup() {
+        const useTypes: Record<string, string> = {
+            unknown: 'unbekannt',
+            'in-label': 'zulassungskonform',
+            'off-label': 'Off-Label',
+            compassionate: 'Compassionate Use',
+            'sec-preventive': 'Sekundärprävention',
+        };
+        const useTypeText = (value: { code: string, display?: string }) => useTypes[value.code] ?? value.display ?? value.code;
+
+        return { formatDate, useTypeText };
     },
 });
 </script>
@@ -43,7 +55,7 @@ export default defineNuxtComponent({
                             </div>
                         </div>
                         <div class="flex-1 basis-0 px-2">
-                            <div><strong><VCIcon name="fa6-solid:clock" /> Erfassungsdatum</strong> {{ item.issuedOn }}</div>
+                            <div><strong><VCIcon name="fa6-solid:clock" /> Erfassungsdatum</strong> {{ formatDate(item.issuedOn) }}</div>
                             <div v-if="item.noSequencingPerformedReason">
                                 <div>
                                     <strong><VCIcon name="fa6-solid:circle-info" /> Grund für keine Sequenzierung</strong>
@@ -75,22 +87,24 @@ export default defineNuxtComponent({
                                         <template v-if="recommendationKey > 0">
                                             <hr>
                                         </template>
-                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ recommendation.issuedOn }}</div>
+                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(recommendation.issuedOn) }}</div>
                                         <div v-if="recommendation.reason">
                                             <strong><VCIcon name="fa6-solid:calculator" /> Grund</strong>
                                             {{ recommendation.reason.display || recommendation.reason.id }}
                                         </div>
                                         <div v-if="recommendation.medication">
-                                            <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong>
-                                            <DCodingCommaList :items="recommendation.medication" />
+                                            <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong> <DCodingCommaList
+                                                :items="recommendation.medication"
+                                            />
                                         </div>
                                         <div v-if="recommendation.category">
-                                            <strong><VCIcon name="fa6-solid:tags" /> Kategorien</strong>
-                                            <DCodingCommaList :items="recommendation.category" />
+                                            <strong><VCIcon name="fa6-solid:tags" /> Kategorien</strong> <DCodingCommaList
+                                                :items="recommendation.category"
+                                            />
                                         </div>
                                         <div v-if="recommendation.useType">
                                             <strong><VCIcon name="fa6-solid:toolbox" /> Verwendungstyp</strong>
-                                            {{ recommendation.useType.display || recommendation.useType.code }}
+                                            {{ useTypeText(recommendation.useType) }}
                                         </div>
                                         <div v-if="recommendation.supportingVariants">
                                             <strong><VCIcon name="fa6-solid:circle-check" /> Stützende molekulare Alterationen</strong><br>
@@ -109,10 +123,9 @@ export default defineNuxtComponent({
                                             <div v-if="recommendation.levelOfEvidence.grading">
                                                 <strong><VCIcon name="fa6-solid:chart-line" /> Evidenzlevel</strong>
                                                 {{ recommendation.levelOfEvidence.grading.display || recommendation.levelOfEvidence.grading.code }}
-
-                                                (<template v-if="recommendation.levelOfEvidence.addendums">
-                                                    <DCodingCommaList :items="recommendation.levelOfEvidence.addendums" />
-                                                </template>)
+                                                <template v-if="recommendation.levelOfEvidence.addendums?.length">
+                                                    (<DCodingCommaList :items="recommendation.levelOfEvidence.addendums" />)
+                                                </template>
                                             </div>
                                         </template>
                                     </div>
@@ -128,7 +141,8 @@ export default defineNuxtComponent({
                                     <strong>Humangenetische-Empfehlungen</strong>
                                 </div>
                                 <div>
-                                    <strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ item.geneticCounselingRecommendation.issuedOn }}
+                                    <strong><VCIcon name="fa6-solid:clock" /> Datum</strong>
+                                    {{ formatDate(item.geneticCounselingRecommendation.issuedOn) }}
                                 </div>
                                 <div>
                                     <strong><VCIcon name="fa6-solid:lightbulb" /> Grund</strong>
@@ -150,7 +164,7 @@ export default defineNuxtComponent({
                                     :key="recommendation.id"
                                 >
                                     <div class="mb-2">
-                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ recommendation.issuedOn }}</div>
+                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(recommendation.issuedOn) }}</div>
                                         <div v-if="recommendation.priority">
                                             <strong><VCIcon name="fa6-solid:clock" /> Priorität</strong>
                                             {{ recommendation.priority.display || recommendation.priority.code }}
@@ -197,7 +211,7 @@ export default defineNuxtComponent({
                                         <template v-if="recommendationKey > 0">
                                             <hr>
                                         </template>
-                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ recommendation.issuedOn }}</div>
+                                        <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(recommendation.issuedOn) }}</div>
                                         <div v-if="recommendation.reason">
                                             <strong><VCIcon name="fa6-solid:calculator" /> Grund</strong>
                                             {{ recommendation.reason.display || recommendation.reason.id }}
@@ -241,7 +255,7 @@ export default defineNuxtComponent({
                                     :key="request.id"
                                 >
                                     <div>
-                                        <strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ request.issuedOn }}
+                                        <strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(request.issuedOn) }}
                                     </div>
                                 </template>
                             </div>
@@ -259,7 +273,7 @@ export default defineNuxtComponent({
                                     :key="request.id"
                                 >
                                     <div>
-                                        <strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ request.issuedOn }}
+                                        <strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(request.issuedOn) }}
                                     </div>
                                 </template>
                             </div>
@@ -271,23 +285,24 @@ export default defineNuxtComponent({
     </template>
 
     <template v-if="record.claims && record.claims.length > 0">
-        <h5 class="section-label mb-2">
+        <h2 class="section-label mb-2">
             Kostenübernahme-Anträge
-        </h5>
+        </h2>
         <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <template
                 v-for="item in record.claims"
                 :key="item.id"
             >
                 <div class="entity-card">
-                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ item.issuedOn }}</div>
+                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(item.issuedOn) }}</div>
                     <div v-if="item.stage">
                         <strong><VCIcon name="fa6-solid:layer-group" /> Stufe</strong>
                         {{ item.stage.display || item.stage.code }}
                     </div>
                     <div v-if="item.requestedMedication && item.requestedMedication.length > 0">
-                        <strong><VCIcon name="fa6-solid:pills" /> Beantragte Medikation</strong>
-                        <DCodingCommaList :items="item.requestedMedication" />
+                        <strong><VCIcon name="fa6-solid:pills" /> Beantragte Medikation</strong> <DCodingCommaList
+                            :items="item.requestedMedication"
+                        />
                     </div>
                 </div>
             </template>
@@ -295,23 +310,22 @@ export default defineNuxtComponent({
     </template>
 
     <template v-if="record.claimResponses && record.claimResponses.length > 0">
-        <h5 class="section-label mb-2">
+        <h2 class="section-label mb-2">
             Antworten auf Kostenübernahme-Anträge
-        </h5>
+        </h2>
         <div class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <template
                 v-for="item in record.claimResponses"
                 :key="item.id"
             >
                 <div class="entity-card">
-                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ item.issuedOn }}</div>
+                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(item.issuedOn) }}</div>
                     <div v-if="item.status">
                         <strong><VCIcon name="fa6-solid:circle-check" /> Status</strong>
                         {{ item.status.display || item.status.code }}
                     </div>
                     <div v-if="item.statusReason && item.statusReason.length > 0">
-                        <strong><VCIcon name="fa6-solid:circle-info" /> Status Grund</strong>
-                        <DCodingCommaList :items="item.statusReason" />
+                        <strong><VCIcon name="fa6-solid:circle-info" /> Status Grund</strong> <DCodingCommaList :items="item.statusReason" />
                     </div>
                 </div>
             </template>

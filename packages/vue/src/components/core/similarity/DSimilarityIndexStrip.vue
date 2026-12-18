@@ -107,12 +107,12 @@ const groups = computed(() => {
         @focusout="leaveRegion"
     >
         <div class="flex flex-wrap items-center justify-between gap-1 text-fg-muted sm:flex-nowrap">
-            <p>Merkmale des Indexpatienten – zum Festlegen anklicken</p>
+            <p>Merkmale des Indexpatienten – zum Festlegen auswählen</p>
             <button
                 v-if="overflow"
                 type="button"
                 :class="similarityFocus"
-                class="min-w-0 text-xs font-semibold text-fg hover:underline"
+                class="min-w-0 text-xs font-semibold text-fg hover:underline max-sm:min-h-6"
                 :aria-expanded="expanded"
                 @click="toggleExpanded"
             >
@@ -126,7 +126,7 @@ const groups = computed(() => {
         <div
             ref="flow"
             class="feature-flow flex flex-wrap gap-x-3 gap-y-1 overflow-hidden"
-            :class="{ 'max-h-12 overflow-hidden': !expanded }"
+            :class="{ 'max-h-12 overflow-hidden max-sm:max-h-13': !expanded }"
             @focusin="revealFocused"
         >
             <span
@@ -158,7 +158,7 @@ const groups = computed(() => {
                             <button
                                 type="button"
                                 class="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden whitespace-nowrap
-                                       rounded-full border border-border bg-bg px-2 py-0.5 text-xs
+                                       rounded-full border border-border bg-bg px-2 py-0.5 text-xs max-sm:min-h-6
                                        hover:border-primary-500 hover:bg-bg-muted focus-visible:outline-2
                                        focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                                 :class="[similarityFocus, { 'border-2 border-primary-500 py-px': states[feature.id] === 'MUST',

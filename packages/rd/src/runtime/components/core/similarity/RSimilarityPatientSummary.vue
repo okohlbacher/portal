@@ -134,10 +134,7 @@ function parts(value : string) {
             <span
                 role="rowheader"
                 class="col-span-2 text-xs font-medium text-fg-muted sm:col-span-1"
-            ><span
-                v-if="value != null && value === candidateFields[index]?.[1]"
-                class="text-fg-muted"
-            ><span aria-hidden="true">= </span><span class="sr-only">gleich </span></span>{{ label }}</span>
+            >{{ label }}</span>
             <span
                 role="cell"
                 class="text-sm font-light"
@@ -146,6 +143,10 @@ function parts(value : string) {
                 role="cell"
                 class="text-sm font-light"
             >{{ candidateFields[index]?.[1] ?? '–' }}</span>
+            <span
+                role="cell"
+                class="col-span-2 text-xs font-normal text-fg-muted sm:col-span-1"
+            ><template v-if="value != null && value === candidateFields[index]?.[1]"><span aria-hidden="true">= </span>gleich</template></span>
         </div>
     </div>
     <span

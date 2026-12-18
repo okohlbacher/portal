@@ -31,8 +31,10 @@ onUnmounted(() => observer?.disconnect());
 
 const props = withDefaults(defineProps<{
     overview : unknown,
+    hitLabel? : string,
     variant? : 'compact' | 'full'
 }>(), { variant: 'full' });
+const count = (value : number) => value.toLocaleString('de-DE');
 function measure() {
     if (!expanded.value && content.value) {
         overflow.value = content.value.scrollHeight > content.value.clientHeight || content.value.scrollWidth > content.value.clientWidth;
@@ -48,30 +50,22 @@ const data = computed(() => {
 
     return parsed.success ? parsed.data : null;
 });
-const compact = computed(() => {
+const hitsText = computed(() => {
+    const hits = data.value?.hits ?? 0;
+
+    return `${count(hits)} Treffer${props.hitLabel ? ` (Übereinstimmung ab ${props.hitLabel})` : ''}`;
+});
+const noFollowUp = computed(() => data.value?.evaluable === 0);
+const respondersText = computed(() => {
     const d = data.value;
 
-    if (!d) {
+    if (!d || d.responders === null) {
         return '';
     }
 
-    const values = [`${d.hits} Treffer`];
-
-    if (d.withRecommendation !== null) {
-        values.push(`${d.withRecommendation} mit Empfehlung`);
-    }
-
-    if (d.therapyStarted !== null) {
-        values.push(`${d.therapyStarted} mit begonnener Therapie`);
-    }
-
-    if (d.evaluable !== null) {
-        values.push(`${d.evaluable} mit Verlaufsdaten`);
-    }
-
-    return values.join(' · ');
+    return d.evaluable ? `${count(d.responders)} von ${count(d.evaluable)} auswertbaren Fällen` : count(d.responders);
 });
-const responses = computed(() => {
+const compact = computed(() => {
     const d = data.value;
 
     if (!d) {
@@ -80,14 +74,41 @@ const responses = computed(() => {
 
     const values = [];
 
+    if (d.withRecommendation !== null) {
+        values.push(`${count(d.withRecommendation)} mit Empfehlung`);
+    }
+
+    if (d.therapyStarted !== null) {
+        values.push(`${count(d.therapyStarted)} mit begonnener Therapie`);
+    }
+
+    if (d.evaluable !== null && d.evaluable > 0) {
+        values.push(`${count(d.evaluable)} mit Verlaufsdaten`);
+    }
+
+    return `${hitsText.value}${values.length ? `: ${values.join(' · ')}` : ''}`;
+});
+const responses = computed(() => {
+    const d = data.value;
+
+    if (!d) {
+        return '';
+    }
+
+    if (noFollowUp.value) {
+        return 'Keine Verlaufsdaten: Ansprechen nicht auswertbar.';
+    }
+
+    const values = [];
+
     if (d.bestResponse) {
-        const distribution = Object.entries(d.bestResponse).map(([code, count]) => `${code} ${count}`).join(' · ');
+        const distribution = Object.entries(d.bestResponse).map(([code, n]) => `${code} ${count(n)}`).join(' · ');
 
         values.push(`Bestes Ansprechen: ${distribution}`);
     }
 
-    if (d.responders !== null) {
-        values.push(`objektives Ansprechen (CR/PR): ${d.responders}`);
+    if (respondersText.value) {
+        values.push(`Objektives Ansprechen (CR/PR): ${respondersText.value}`);
     }
 
     return values.join(' · ');
@@ -110,7 +131,8 @@ const responses = computed(() => {
             v-else-if="data.hits === 0"
             role="status"
         >
-            Kein Fall erreicht die Trefferschwelle.
+            {{ hitLabel ? `Kein Treffer (Übereinstimmung ab ${hitLabel}); die Liste zeigt schwächere Übereinstimmungen.` :
+                'Kein Fall erreicht die Trefferschwelle.' }}
         </p>
         <div
             v-else-if="variant === 'compact'"
@@ -119,8 +141,8 @@ const responses = computed(() => {
             <p
                 ref="content"
                 class="min-w-0 flex-1 text-xs"
-                :class="expanded ? '' : 'h-4 line-clamp-1 sm:h-8 sm:line-clamp-2'"
-                :title="`${compact} · ${responses}`"
+                :class="expanded ? '' : 'h-4 line-clamp-1'"
+                :title="responses ? `${compact} · ${responses}` : compact"
             >
                 {{ compact }}<span v-if="responses"> · {{ responses }}</span>
             </p>
@@ -138,23 +160,23 @@ const responses = computed(() => {
         <template v-else>
             <div class="entity-card grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-4">
                 <DFact label="Treffer">
-                    {{ data.hits }}
+                    {{ count(data.hits) }}
                 </DFact>
                 <DFact label="Mit Empfehlung">
-                    {{ data.withRecommendation ?? '–' }}
+                    {{ data.withRecommendation === null ? '–' : count(data.withRecommendation) }}
                 </DFact>
                 <DFact label="Therapie begonnen">
-                    {{ data.therapyStarted ?? '–' }}
+                    {{ data.therapyStarted === null ? '–' : count(data.therapyStarted) }}
                 </DFact>
                 <DFact label="Auswertbar">
-                    {{ data.evaluable ?? '–' }}
+                    {{ data.evaluable === null ? '–' : count(data.evaluable) }}
                 </DFact>
                 <DFact label="Ansprechen">
-                    {{ data.responders ?? '–' }}
+                    {{ noFollowUp ? 'nicht auswertbar (keine Verlaufsdaten)' : respondersText || '–' }}
                 </DFact>
             </div>
             <section
-                v-if="data.bestResponse"
+                v-if="data.bestResponse && !noFollowUp"
                 :aria-labelledby="responseHeading"
             >
                 <h2
@@ -167,11 +189,11 @@ const responses = computed(() => {
                     class="entity-card grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-4"
                 >
                     <DFact
-                        v-for="(count, response) in data.bestResponse"
+                        v-for="(n, response) in data.bestResponse"
                         :key="response"
                         :label="response"
                     >
-                        {{ count }}
+                        {{ count(n) }}
                     </DFact>
                 </div>
             </section>

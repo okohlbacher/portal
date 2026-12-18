@@ -12,6 +12,11 @@ export default defineComponent({
             required: true,
         },
     },
+    setup() {
+        const frequencyText = (value: unknown) => (typeof value === 'number' ? value.toLocaleString('de-DE', { maximumFractionDigits: 4 }) : value);
+
+        return { frequencyText };
+    },
 });
 </script>
 <template>
@@ -22,10 +27,10 @@ export default defineComponent({
                 style="flex: 1 1 0;"
             >
                 <div>
-                    <strong>Gene</strong> {{ entity.gene.display }}
+                    <strong>Gen</strong> {{ entity.gene.display }}
                 </div>
-                <div>
-                    <strong>Chromosome</strong> <small>{{ entity.chromosome.display }}</small>
+                <div v-if="entity.chromosome?.display || entity.chromosome?.code">
+                    <strong>Chromosom</strong> <small>{{ entity.chromosome.display || entity.chromosome.code }}</small>
                 </div>
                 <template
                     v-if="entity.proteinChange"
@@ -42,7 +47,7 @@ export default defineComponent({
                     </div>
                 </template>
                 <div>
-                    <strong>Read Depth</strong> <small>{{ entity.readDepth }}</small>
+                    <strong>Lesetiefe</strong> <small>{{ entity.readDepth }}</small>
                 </div>
             </div>
             <div
@@ -50,21 +55,20 @@ export default defineComponent({
                 style="flex: 1 1 0;"
             >
                 <div v-if="entity.localization">
-                    <strong>Lokalisierung</strong>
-                    <DCodingCommaList :items="entity.localization" />
+                    <strong>Lokalisierung</strong> <DCodingCommaList :items="entity.localization" />
                 </div>
                 <div v-if="entity.interpretation">
                     <strong>Interpretation</strong> <small>{{ entity.interpretation.display }}</small>
                 </div>
                 <div>
-                    <strong>Ref Allel</strong> <small>{{ entity.refAllele }}</small>
+                    <strong>Ref-Allel</strong> <small>{{ entity.refAllele }}</small>
                 </div>
                 <div>
-                    <strong>Alt Allel</strong> <small>{{ entity.altAllele }}</small>
+                    <strong>Alt-Allel</strong> <small>{{ entity.altAllele }}</small>
                 </div>
 
                 <div>
-                    <strong>Allel Frequenz</strong> <small>{{ entity.allelicFrequency }}</small>
+                    <strong>Allelfrequenz</strong> <small>{{ frequencyText(entity.allelicFrequency) }}</small>
                 </div>
             </div>
         </div>

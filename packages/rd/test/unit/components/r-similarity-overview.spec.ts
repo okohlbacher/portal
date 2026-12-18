@@ -118,7 +118,9 @@ describe('RSimilarityOverview', () => {
         }).wrapper;
 
         for (const fact of full.findAllComponents(DFact)) {
-            if (fact.findAll('dd, li').length || fact.props('label') === 'Treffer') {
+            if (fact.props('label') === 'Treffer') {
+                expect(compact.text()).toContain(`${fact.text().slice('Treffer'.length).trim()} Treffer`);
+            } else if (fact.findAll('dd, li').length) {
                 expect(compact.text()).toContain(`${fact.props('label')}:`);
             }
 
@@ -138,5 +140,24 @@ describe('RSimilarityOverview', () => {
         if (!overview.topGenes) {
             expect(compact.text()).not.toContain('Häufigste Gene:');
         }
+    });
+
+    it('should lead with the hit count and its threshold, formatted for German readers', () => {
+        const overview = {
+            ...result.overview,
+            hits: 1556,
+            byVerificationStatus: null,
+            topDiagnoses: null,
+            topGenes: [{ gene: 'NIPBL', count: 1200 }],
+        };
+        const compact = mountModuleComponent(RSimilarityOverview, {
+            overview, 
+            hitLabel: 'mittel', 
+            variant: 'compact', 
+        }).wrapper;
+        const empty = mountModuleComponent(RSimilarityOverview, { overview: { ...overview, hits: 0 }, hitLabel: 'mittel' }).wrapper;
+
+        expect(compact.text()).toContain('1.556 Treffer (Übereinstimmung ab mittel): Häufigste Gene: NIPBL: 1.200');
+        expect(empty.get('[role=status]').text()).toBe('Kein Treffer (Übereinstimmung ab mittel); die Liste zeigt schwächere Übereinstimmungen.');
     });
 });

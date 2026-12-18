@@ -30,7 +30,7 @@ describe('RStructuralVariant', () => {
     it('should render the inherited variant fields', () => {
         const { wrapper, labels } = mountStructuralVariant();
 
-        expect(labels[0]).toBe('Gene');
+        expect(labels[0]).toBe('Gen');
         expect(wrapper.text()).toContain('BRCA1');
     });
 

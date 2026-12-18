@@ -20,6 +20,7 @@ export default defineNuxtComponent({
         const { status, user } = storeToRefs(store);
 
         const authenticated = computed(() => status.value === StoreAuthStatus.AUTHENTICATED);
+        const userName = computed(() => user.value?.displayName || user.value?.name || '');
 
         const displayNav = ref(false);
 
@@ -51,6 +52,7 @@ export default defineNuxtComponent({
             accountURL,
             authenticated,
             user,
+            userName,
             toggleNav,
             displayNav,
             topItems,
@@ -70,6 +72,9 @@ export default defineNuxtComponent({
                     <button
                         type="button"
                         class="toggle-trigger"
+                        aria-label="Navigation ein- und ausblenden"
+                        aria-controls="page-navbar"
+                        :aria-expanded="displayNav ? 'true' : 'false'"
                         @click="toggleNav"
                     >
                         <span class="icon-bar" />
@@ -105,7 +110,8 @@ export default defineNuxtComponent({
                             <button
                                 type="button"
                                 class="vc-nav-link"
-                                :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+                                :aria-label="isDark ? 'Hellmodus einschalten' : 'Dunkelmodus einschalten'"
+                                :title="isDark ? 'Hellmodus einschalten' : 'Dunkelmodus einschalten'"
                                 :aria-pressed="isDark ? 'true' : 'false'"
                                 @click.prevent="toggleColorMode"
                             >
@@ -113,13 +119,13 @@ export default defineNuxtComponent({
                             </button>
                         </li>
                         <template v-if="authenticated && user">
-                            <li class="vc-nav-item">
-                                <a
-                                    href="javascript:void(0)"
-                                    class="vc-nav-link"
-                                >
-                                    <span>{{ user.displayName ? user.displayName : user.name }}</span>
-                                </a>
+                            <li
+                                v-if="userName"
+                                class="vc-nav-item"
+                            >
+                                <span class="vc-nav-link">
+                                    <span class="sr-only">Angemeldet als </span>{{ userName }}
+                                </span>
                             </li>
                             <li
                                 v-if="accountURL"
@@ -129,6 +135,7 @@ export default defineNuxtComponent({
                                     :href="accountURL"
                                     class="vc-nav-link"
                                     aria-label="Konto"
+                                    title="Konto"
                                 >
                                     <VCIcon name="fa6-solid:user-gear" />
                                 </a>
@@ -137,8 +144,13 @@ export default defineNuxtComponent({
                                 <NuxtLink
                                     :to="'/logout'"
                                     class="vc-nav-link"
+                                    aria-label="Abmelden"
+                                    title="Abmelden"
                                 >
-                                    <VCIcon name="fa6-solid:power-off" />
+                                    <VCIcon
+                                        name="fa6-solid:power-off"
+                                        aria-hidden="true"
+                                    />
                                 </NuxtLink>
                             </li>
                         </template>

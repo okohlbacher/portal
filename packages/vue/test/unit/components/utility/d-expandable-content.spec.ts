@@ -9,11 +9,15 @@ const Host = defineComponent({
             type: Boolean,
             default: false,
         },
+        label: {
+            type: String,
+            default: undefined,
+        },
     },
     setup(props) {
         return () => h(
             DExpandableContent,
-            { modelValue: props.modelValue },
+            { modelValue: props.modelValue, label: props.label },
             {
                 header: () => h('span', 'Kopfzeile'),
                 default: () => h('span', 'Inhalt'),
@@ -62,5 +66,17 @@ describe('DExpandableContent', () => {
         const { wrapper } = mountComponent(DExpandableContent, {}, {});
 
         expect(wrapper.text()).toContain('Header');
+    });
+});
+
+describe('DExpandableContent toggle name', () => {
+    it('should name the toggle after its label and expose the state', async () => {
+        const { wrapper } = mountComponent(Host, { label: 'SNV' }, {});
+        const button = wrapper.get('button');
+
+        expect(button.attributes('aria-label')).toBe('SNV');
+        expect(button.attributes('aria-expanded')).toBe('false');
+        await button.trigger('click');
+        expect(button.attributes('aria-expanded')).toBe('true');
     });
 });

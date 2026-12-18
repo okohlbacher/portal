@@ -27,7 +27,7 @@ enableAutoUnmount(afterEach);
 describe('DSimilarityResultList', () => {
     const sample = cases[0];
 
-    it('should explain bars, faded and missing criteria once in the legend and per row accessibly', async () => {
+    it('should leave the bar legend to the workspace and explain faded and missing criteria per row accessibly', async () => {
         const row = structuredClone(sample.result.results[0]);
 
         row.modalities[0].w = 0;
@@ -44,22 +44,12 @@ describe('DSimilarityResultList', () => {
 
         const off = sample.descriptor.modalities[0].label;
         const missing = sample.descriptor.modalities[1].label;
-        const legends = wrapper.findAll('p').filter((p) => p.text().startsWith('Balken:'));
 
-        expect(legends).toHaveLength(1);
-        expect(legends[0].text().replace(/\s+/g, ' ')).toBe('Balken: Übereinstimmung je Kriterium (0 bis 1) · blass: nicht gewichtet · nicht vergleichbar');
-        expect(legends[0].element.closest('ul')).toBeNull();
+        expect(wrapper.text()).not.toContain('Balken:');
         expect(wrapper.text()).not.toContain('nicht gewichtet:');
         expect(wrapper.findAll('article')).toHaveLength(2);
         expect(wrapper.get('article').text()).toContain(`${off}: 0,70, nicht gewichtet`);
         expect(wrapper.get('article').text()).toContain(`${missing}: nicht vergleichbar`);
-
-        await wrapper.setProps({ descriptor: { ...sample.descriptor, modalityScale: { kind: 'PERCENTILE', text: null } } });
-        expect(wrapper.findAll('p').find((p) => p.text().startsWith('Balken:'))!.text()).not.toContain('(0 bis 1)');
-        await wrapper.setProps({ descriptor: { ...sample.descriptor, modalityScale: { kind: 'NONE', text: null } } });
-        expect(wrapper.text()).not.toContain('Balken:');
-        await wrapper.setProps({ descriptor: sample.descriptor, rows: [] });
-        expect(wrapper.text()).not.toContain('Balken:');
     });
 
     it('should forward the summary slot and compare events of each row', async () => {
@@ -78,7 +68,7 @@ describe('DSimilarityResultList', () => {
         await flushPromises();
 
         expect(wrapper.findAll('article')[1].text()).toContain(`S ${rows[1].patientId} ${sample.descriptor.modalities[0].id}`);
-        await wrapper.findAll('button[aria-label="Vergleichen"]')[1].trigger('click');
+        await wrapper.findAll('button').filter((button) => button.text().startsWith('Vergleichen'))[1].trigger('click');
         expect(onCompare).toHaveBeenCalledWith(rows[1]);
     });
 
@@ -99,11 +89,14 @@ describe('DSimilarityResultList', () => {
 
         await flushPromises();
 
-        expect(wrapper.findAll('[role=heading], h3').filter((p) => p.text().includes('Weitere Fälle'))).toHaveLength(1);
-        expect(wrapper.findAll('[role=heading], h3')).toHaveLength(3);
+        expect(wrapper.findAll('h3').filter((p) => p.text().includes('zählt nicht als Treffer'))).toHaveLength(1);
+        expect(wrapper.findAll('h3').filter((heading) => !heading.element.closest('article'))).toHaveLength(3);
+        expect(wrapper.findAll('article h3')).toHaveLength(1);
+        expect(wrapper.findAll('article h4')).toHaveLength(4);
         await wrapper.setProps({ sortMode: 'SCORE' });
-        expect(wrapper.findAll('[role=heading], h3')).toHaveLength(0);
-        expect(wrapper.text()).not.toContain('Weitere Fälle');
+        expect(wrapper.findAll('h3')).toHaveLength(5);
+        expect(wrapper.findAll('article h3')).toHaveLength(5);
+        expect(wrapper.text()).not.toContain('zählt nicht als Treffer');
         wrapper.unmount();
     });
     it('should mark the first row only when it is below the threshold', async () => {
@@ -119,9 +112,26 @@ describe('DSimilarityResultList', () => {
 
         await flushPromises();
         expect(wrapper.get('h3').text()).toContain(low.text);
-        expect(wrapper.get('h3').text()).toContain('Weitere Fälle unterhalb der Trefferschwelle');
+        expect(wrapper.get('h3').text()).toContain('schwächere Ähnlichkeit, zählt nicht als Treffer');
         await wrapper.setProps({ rows: [{ ...row, label: high.id }] });
-        expect(wrapper.find('h3').exists()).toBe(false);
+        expect(wrapper.findAll('h3').map((heading) => heading.element.closest('article') !== null)).toEqual([true]);
+    });
+
+    it('should link each row to the patient in a new tab when the use case is known', async () => {
+        const rows = sample.result.results.slice(0, 1);
+        const { wrapper } = mountComponent(DSimilarityResultList, {
+            descriptor: sample.descriptor, 
+            rows, 
+            useCase: 'MTB', 
+        });
+
+        await flushPromises();
+
+        const link = wrapper.get('article a');
+
+        expect(link.attributes('href')).toBe(`/mtb/patients/${encodeURIComponent(rows[0].patientId)}`);
+        expect(link.attributes('target')).toBe('_blank');
+        expect(link.attributes('rel')).toBe('noopener');
     });
 
     it('should replace an empty list with a title and description without a heading', async () => {

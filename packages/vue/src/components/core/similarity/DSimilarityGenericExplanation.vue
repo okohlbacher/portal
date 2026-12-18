@@ -14,7 +14,8 @@ import DSimilarityComparisonItems from './DSimilarityComparisonItems.vue';
 
 const props = defineProps<{
     explanation : Explanation,
-    variant? : 'full' | 'compare'
+    variant? : 'full' | 'compare',
+    label? : string
 }>();
 function feature(ref : { display : string, code : string | null } | null) {
     return ref ? `${ref.display}${ref.code !== null && ref.code !== ref.display ? ` (${ref.code})` : ''}` : '–';
@@ -60,6 +61,7 @@ const collections = computed(() => [
     <DSimilarityComparisonItems
         v-if="variant === 'compare'"
         :explanation="explanation"
+        :label="label"
     />
     <div
         v-else

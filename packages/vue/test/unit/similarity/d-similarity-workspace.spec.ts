@@ -330,10 +330,10 @@ describe('DSimilarityWorkspace', () => {
     });
 
     it.each([
-        [0, 'LABEL', 'Sortiert nach Einstufung, innerhalb einer Stufe nach der Gewichtung.'],
-        [0, 'SCORE', 'Sortiert nach der Gewichtung. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.'],
-        [3, 'LABEL', 'Sortiert nach Einstufung, innerhalb einer Stufe nach dem Rangwert.'],
-        [4, 'SCORE', 'Sortiert nach dem Rangwert.'],
+        [0, 'LABEL', 'Sortiert nach Einstufung, innerhalb einer Stufe nach dem gewichteten Wert.'],
+        [0, 'SCORE', 'Sortiert nach dem gewichteten Wert. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.'],
+        [3, 'LABEL', 'Sortiert nach Einstufung, innerhalb einer Stufe nach dem Ähnlichkeitswert.'],
+        [4, 'SCORE', 'Sortiert nach dem Ähnlichkeitswert.'],
     ] as const)('should explain sorting for descriptor %s in mode %s', async (index, sortMode, sentence) => {
         const fixture = cases[index];
         const { api, cfg } = apiFor(fixture);
@@ -378,7 +378,7 @@ describe('DSimilarityWorkspace', () => {
             document.body.append(root.parentElement ?? root);
             await flushPromises();
 
-            const trigger = wrapper.findAll('button').find((b) => b.text() === 'Vergleichen')!;
+            const trigger = wrapper.findAll('button').find((b) => b.text().startsWith('Vergleichen'))!;
 
             (trigger.element as HTMLElement).focus();
             await trigger.trigger('click');
@@ -389,7 +389,7 @@ describe('DSimilarityWorkspace', () => {
             (retry.element as HTMLElement).focus();
             await retry.trigger('click');
             await flushPromises();
-            expect(wrapper.get('[role=dialog]').attributes('aria-label')).toBe('Patientenvergleich');
+            expect(wrapper.get('[role=dialog]').attributes('aria-label')).toMatch(/^Vergleich [0-9A-Z]{6} mit [0-9A-Z]{6}$/);
             expect(wrapper.get('[role=dialog] [aria-busy]').attributes('aria-busy')).toBe('true');
             await wrapper.get('[role=dialog]').trigger('keydown', { key: 'Escape' });
             expect(wrapper.find('[role=dialog]').exists()).toBe(false);
@@ -417,7 +417,7 @@ describe('DSimilarityWorkspace', () => {
 
             document.body.append(root.parentElement ?? root);
             await flushPromises();
-            await wrapper.findAll('button').find((b) => b.text() === 'Vergleichen')!.trigger('click');
+            await wrapper.findAll('button').find((b) => b.text().startsWith('Vergleichen'))!.trigger('click');
             await flushPromises();
             expect(wrapper.get('[role=dialog]').text()).toContain(stale);
             await wrapper.findAll('button').find((b) => b.text() === 'Neu suchen')!.trigger('click');
@@ -448,12 +448,12 @@ describe('DSimilarityWorkspace', () => {
             await flushPromises();
 
             await flushPromises();
-            await wrapper.findAll('button').find((b) => b.text() === 'Vergleichen')!.trigger('click');
+            await wrapper.findAll('button').find((b) => b.text().startsWith('Vergleichen'))!.trigger('click');
             expect(store.comparison?.status).toBe('loading');
             await wrapper.setProps({ patientId: 'another-patient' });
             await flushPromises();
             expect(store.comparison).toBeNull();
-            await wrapper.findAll('button').find((b) => b.text() === 'Vergleichen')!.trigger('click');
+            await wrapper.findAll('button').find((b) => b.text().startsWith('Vergleichen'))!.trigger('click');
             expect(store.comparison?.status).toBe('loading');
             wrapper.unmount();
             expect(store.comparison).toBeNull();
@@ -541,7 +541,7 @@ describe('DSimilarityWorkspace', () => {
         const row = wrapper.findAllComponents(DSimilarityResultRow).find((r) => r.props('row').patientId === entrant.patientId)!;
 
         expect(row).toBeDefined();
-        expect(row.text()).not.toContain('Pool entrant chip');
+        expect(row.get('dl').text()).not.toContain('Pool entrant chip');
         expect(row.getComponent(DSimilarityLabel).attributes('title')).toBe('Pool entrant chip');
         expect(row.text()).toContain(JSON.stringify(entrant.summary));
         expect(row.findAll('[role=img]')).toHaveLength(0);
@@ -590,7 +590,7 @@ describe('DSimilarityWorkspace', () => {
             for (const row of result.results) {
                 const label = descriptor.labels.find((l) => l.id === row.label)!;
 
-                expect(wrapper.text()).toContain(`${label.symbol ? `${label.symbol} ` : ''}${label.text}`);
+                expect(wrapper.text()).toContain(`${label.symbol ? `${label.symbol} ` : ''}Übereinstimmung ${label.text}`);
             }
 
             if (fixture.name.startsWith('unseen')) {
@@ -878,8 +878,8 @@ describe('DSimilarityWorkspace', () => {
         [400, 'Ungültiger Wert: limit', 'Ungültiger Wert: limit'],
         [403, 'Forbidden: Zugriff verweigert', 'Zugriff verweigert'],
         [403, null, 'Die Daten konnten nicht geladen werden.'],
-        [404, 'Not found: Patient nicht gefunden: stale-id', 'Patient nicht gefunden: stale-id'],
-        [404, 'Patient nicht gefunden: stale-id', 'Patient nicht gefunden: stale-id'],
+        [404, 'Not found: Patient nicht gefunden: stale-id', 'Kein Patient mit diesem Pseudonym gefunden. Der Link ist möglicherweise veraltet oder gehört zu einem anderen Anwendungsfall.'],
+        [404, 'Patient nicht gefunden: stale-id', 'Kein Patient mit diesem Pseudonym gefunden. Der Link ist möglicherweise veraltet oder gehört zu einem anderen Anwendungsfall.'],
         [409, 'Unsupported contract, supported: v0.3', 'Unsupported contract, supported: v0.3'],
         [500, 'Server error: similarity service failed', 'similarity service failed'],
         [503, 'Similarity index not ready', 'Similarity index not ready'],
@@ -916,6 +916,16 @@ describe('DSimilarityWorkspace', () => {
             }
 
             expect(client.requests.filter((r) => r.url.includes('/patients/'))).toHaveLength(status === 503 ? 6 : 1);
+
+            // A missing index patient is a state, not a failure: no status code, no retry, and the page is told.
+            if (status === 404) {
+                expect(wrapper.text()).not.toContain('HTTP 404');
+                expect(wrapper.text()).not.toContain('Erneut versuchen');
+                expect(wrapper.find('[role=alert]').exists()).toBe(false);
+                expect(wrapper.emitted('index-missing')?.at(-1)).toEqual([true]);
+            } else {
+                expect(wrapper.emitted('index-missing')?.at(-1)).toEqual([false]);
+            }
         } finally {
             wrapper.unmount();
             vi.useRealTimers();
@@ -987,7 +997,7 @@ describe('DSimilarityWorkspace', () => {
         expect(summary.mock.calls.some(([scope]) => scope.variant === 'full')).toBe(false);
         expect(overview).toHaveBeenCalledWith(expect.objectContaining({ variant: 'compact' }));
 
-        const button = wrapper.findAll('button').find((b) => b.text() === 'Vergleichen')!;
+        const button = wrapper.findAll('button').find((b) => b.text().startsWith('Vergleichen'))!;
 
         document.body.append(wrapper.element.parentElement ?? wrapper.element);
         button.element.focus();
@@ -1122,12 +1132,17 @@ describe('DSimilarityWorkspace', () => {
         await flushPromises();
 
         await flushPromises();
-        expect(wrapper.text()).toContain(`So wird eingestuft: ${sample.result.labelLegend}`);
+
+        const preset = sample.descriptor.presets.find((p) => p.id === sample.result.request.preset)!;
+        const legend = wrapper.get('[data-testid=similarity-legend]');
+
+        expect(legend.text().replace(/\s+/g, ' ')).toContain(`Einstufung (${preset.label}): ${sample.result.labelLegend}`);
+        expect(legend.findAll('[aria-hidden=true]').map((glyph) => glyph.text().trim()).filter(Boolean).every((glyph) => /^[●○]+$/.test(glyph))).toBe(true);
         expect(wrapper.findAll('summary').some((s) => s.text() === 'Legende')).toBe(false);
 
-        const { sortMode } = (sample.descriptor.presets.find((p) => p.id === sample.result.request.preset)!);
-
-        expect(wrapper.text()).toContain(sortMode === 'LABEL' ? 'Sortiert nach Einstufung, innerhalb einer Stufe nach der Gewichtung.' : 'Sortiert nach der Gewichtung. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.');
+        expect(legend.text()).toContain(preset.sortMode === 'LABEL' ? 'Sortiert nach Einstufung, innerhalb einer Stufe nach dem gewichteten Wert.' : 'Sortiert nach dem gewichteten Wert. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.');
+        expect(legend.text()).toContain('Als Treffer zählen Fälle ab Übereinstimmung');
+        expect(legend.text()).toContain('Balken: Übereinstimmung je Kriterium');
 
         const panel = wrapper.get('section[aria-label=Indexpatient]');
         const details = panel.findAll('button').find((button) => button.text().includes('Details'))!;
@@ -1203,10 +1218,10 @@ describe('DSimilarityWorkspace', () => {
 
         await flushPromises();
 
-        const sentence = 'Sortiert nach der Gewichtung. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.';
+        const sentence = 'Sortiert nach dem gewichteten Wert. Die Einstufung folgt festen Regeln und ändert sich mit der Gewichtung nicht.';
 
         expect(wrapper.text()).toContain(sentence);
-        expect(wrapper.text()).not.toContain('So wird eingestuft:');
+        expect(wrapper.text()).not.toContain('Einstufung (');
         wrapper.unmount();
     });
     it('should expose the legend disclosure state and exactly one settings group', async () => {
@@ -1229,12 +1244,15 @@ describe('DSimilarityWorkspace', () => {
 
         await flushPromises();
 
-        const toggle = wrapper.findAll('button').find((button) => button.text() === 'Mehr anzeigen')!;
+        const toggle = wrapper.findAll('button').find((button) => button.text() === 'Legende')!;
+        const legend = wrapper.get(`[id="${toggle.attributes('aria-controls')}"]`);
 
         expect(toggle.attributes('aria-expanded')).toBe('false');
-        expect(wrapper.get(`[id="${toggle.attributes('aria-controls')}"]`).text()).toContain('So wird eingestuft:');
+        expect(legend.attributes('style')).toContain('display: none');
+        expect(legend.text()).toContain('Einstufung (');
         await toggle.trigger('click');
         expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect(legend.attributes('style') ?? '').not.toContain('display: none');
 
         const group = wrapper.get('[role=group][aria-labelledby]');
 
@@ -1274,7 +1292,7 @@ describe('DSimilarityWorkspace', () => {
 
         await flushPromises();
 
-        const hint = `Keine vergleichbaren Angaben beim Indexpatienten: ${descriptor.modalities.map((modality) => modality.label).join(', ')}`;
+        const hint = `Ohne Vergleichsgrundlage beim Indexpatienten: ${descriptor.modalities.map((modality) => modality.label).join(', ')}`;
 
         expect(wrapper.text()).toContain(hint);
 
@@ -1385,5 +1403,124 @@ describe('DSimilarityWorkspace', () => {
             expect(announcements[0].text().split(store.message)).toHaveLength(2);
             expect(wrapper.find('[role=alert]').exists()).toBe(false);
         }
+    });
+});
+
+describe('DSimilarityWorkspace review round 2026-12-10', () => {
+    const rd = cases[1];
+
+    it('should start with the preset from the page and report preset changes for the address', async () => {
+        const { api } = apiFor(rd);
+        const { wrapper } = mountComponent(DSimilarityWorkspace, {
+            api,
+            useCase: 'RD',
+            patientId: rd.view.patientId,
+            preset: 'diagnose_me',
+        });
+
+        await flushPromises();
+        await flushPromises();
+
+        expect(api.search.mock.calls[0][0].preset).toBe('DIAGNOSE_ME');
+        expect(wrapper.emitted('update:preset')).toBeUndefined();
+
+        await wrapper.getComponent(DSimilarityPresetPicker).vm.$emit('update:value', 'MATCHMAKING');
+        await flushPromises();
+        expect(wrapper.emitted('update:preset')).toEqual([['MATCHMAKING']]);
+
+        await wrapper.setProps({ preset: 'matchmaking' });
+        await wrapper.setProps({ preset: 'DIAGNOSE_ME' });
+        await flushPromises();
+        expect(api.search.mock.calls.at(-1)![0].preset).toBe('DIAGNOSE_ME');
+    });
+
+    it('should report the default preset when the address names none', async () => {
+        const { api } = apiFor(rd);
+        const { wrapper } = mountComponent(DSimilarityWorkspace, {
+            api, 
+            useCase: 'RD', 
+            patientId: rd.view.patientId, 
+        });
+
+        await flushPromises();
+        await flushPromises();
+        expect(wrapper.emitted('update:preset')).toEqual([[rd.view.defaultPreset]]);
+    });
+
+    it('should name the similarity measure in the profile summary and explain it in the legend', async () => {
+        const { api } = apiFor(rd);
+        const { wrapper } = mountComponent(DSimilarityWorkspace, {
+            api,
+            useCase: 'RD',
+            patientId: rd.view.patientId,
+        });
+
+        await flushPromises();
+        await flushPromises();
+        expect(wrapper.get('[data-testid=similarity-measure]').text().replace(/\s+/g, ' ')).toBe('Maß: Standard (DIP)');
+        expect(wrapper.get('[data-testid=similarity-measure-legend]').text()).toContain('Die Einstufung hängt nicht vom Maß ab.');
+
+        await wrapper.getComponent(DSimilarityParameterPanel).vm.$emit('update:parameter', 'measure', 'GOWER');
+        await flushPromises();
+        expect(wrapper.get('[data-testid=similarity-measure]').text().replace(/\s+/g, ' ')).toBe('Maß: Gower');
+        expect(wrapper.get('[data-testid=similarity-measure-legend]').text()).toContain('Angaben fehlen, zählen nicht mit');
+    });
+
+    it('should say in one line what Matchmaking restricts the search to', async () => {
+        const { api } = apiFor(rd);
+        const { wrapper } = mountComponent(DSimilarityWorkspace, {
+            api,
+            useCase: 'RD',
+            patientId: rd.view.patientId,
+            preset: 'MATCHMAKING',
+        });
+
+        await flushPromises();
+        await flushPromises();
+        expect(wrapper.get('[data-testid=similarity-restriction]').text().replace(/\s+/g, ' '))
+            .toBe('Nur: Fälle mit offener Diagnose; Fälle mit gemeinsamem Gen');
+
+        const note = wrapper.get('[data-testid=similarity-eligible-note]');
+
+        expect(note.text()).toBe('„vergleichbar“: erfüllt die Einschränkung (Fälle mit offener Diagnose; Fälle mit gemeinsamem Gen)');
+        expect(note.attributes('title')).toContain('Nur Fälle mit gemeinsamem Gen: Nur Vergleichsfälle mit mindestens einem gemeinsamen Gen');
+
+        await wrapper.getComponent(DSimilarityPresetPicker).vm.$emit('update:value', 'BALANCED');
+        await flushPromises();
+        expect(wrapper.find('[data-testid=similarity-restriction]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid=similarity-eligible-note]').exists()).toBe(false);
+    });
+
+    it('should hide an empty warnings strip, hand the hit threshold to the overview and link rows to the patient', async () => {
+        const {
+            api, 
+            result, 
+            view, 
+        } = apiFor(rd);
+
+        result.warnings = [];
+        view.warnings = [];
+
+        const overview = vi.fn(() => h('p', 'Übersicht'));
+        const host = defineComponent({
+            setup: () => () => h(DSimilarityWorkspace, {
+                api, 
+                useCase: 'RD', 
+                patientId: rd.view.patientId, 
+            }, { overview }), 
+        });
+        const { wrapper } = mountComponent(host);
+
+        await flushPromises();
+        await flushPromises();
+
+        const strip = wrapper.get('[aria-label="Hinweise zur Suche"]').element.parentElement!;
+
+        expect(strip.style.display).toBe('none');
+
+        const hitLabel = rd.descriptor.labels.find((l) => l.rank === rd.descriptor.hitMinRank)!.text;
+
+        expect(overview).toHaveBeenCalledWith(expect.objectContaining({ hitLabel }));
+        expect(wrapper.get('article a[target=_blank]').attributes('href')).toBe(`/rd/patients/${encodeURIComponent(result.results[0].patientId)}`);
     });
 });

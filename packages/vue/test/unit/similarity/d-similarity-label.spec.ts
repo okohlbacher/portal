@@ -38,4 +38,12 @@ describe('DSimilarityLabel', () => {
         await wrapper.setProps({ label: undefined });
         expect(wrapper.text()).toBe('–');
     });
+
+    it('should hide the tier glyphs from screen readers and name the tier with a noun on request', async () => {
+        const label = cases[0].descriptor.labels[0];
+        const { wrapper } = mountComponent(DSimilarityLabel, { label, noun: true });
+
+        expect(wrapper.text()).toBe(`${label.symbol} Übereinstimmung ${label.text}`);
+        expect(wrapper.get('[aria-hidden=true]').text()).toBe(label.symbol);
+    });
 });

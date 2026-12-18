@@ -186,8 +186,17 @@
 }
 
 @media (max-width: 768px) {
+    /* Icon rail: the text stays as the links' accessible name (visually hidden, not display:none). */
     .page-sidebar .vc-nav-link-text {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
     }
 
     .page-sidebar .vc-nav-separator {

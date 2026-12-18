@@ -4,6 +4,8 @@ import {
     DCodingText,
     DCommaList,
     DPatient,
+    formatDate,
+    formatPeriod,
 } from '@dnpm-dip/vue';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
@@ -28,6 +30,32 @@ export default defineNuxtComponent({
             required: true,
         },
     },
+    setup() {
+        // Name the code system where the code alone does not (Alpha-ID-SE codes look like `I117844`).
+        const codeText = (item: { code: string, system?: string }) => {
+            const system = (item.system ?? '').toLowerCase();
+
+            if (system.includes('alpha-id') || (!system && /^I\d{4,}$/.test(item.code))) {
+                return `Alpha-ID-SE ${item.code}`;
+            }
+
+            if (system.includes('icd-10')) {
+                return `ICD-10-GM ${item.code}`;
+            }
+
+            if ((system.includes('orpha') || system.includes('ordo')) && !item.code.startsWith('ORPHA:')) {
+                return `ORPHA:${item.code}`;
+            }
+
+            return item.code;
+        };
+
+        return {
+            codeText, 
+            formatDate, 
+            formatPeriod, 
+        };
+    },
 });
 </script>
 <template>
@@ -39,9 +67,9 @@ export default defineNuxtComponent({
 
         <div class="flex flex-wrap -mx-2 mb-3">
             <div class="flex-1 basis-0 px-2">
-                <h5 class="section-label mb-2">
+                <h2 class="section-label mb-2">
                     Fall
-                </h5>
+                </h2>
 
                 <div class="entity-card-group flex-col">
                     <template
@@ -54,19 +82,17 @@ export default defineNuxtComponent({
                                 {{ item.transferTan }}
                             </div>
                             <div>
-                                <strong><VCIcon name="fa6-solid:clock" /> Datum</strong>
-                                {{ item.period.start }} <template v-if="item.period.end">
-                                    - {{ item.period.end }}
-                                </template>
+                                <strong><VCIcon name="fa6-solid:clock" /> Zeitraum</strong>
+                                {{ formatPeriod(item.period) }}
                             </div>
                         </div>
                     </template>
                 </div>
             </div>
             <div class="flex-1 basis-0 px-2">
-                <h5 class="section-label mb-2">
+                <h2 class="section-label mb-2">
                     Diagnose
-                </h5>
+                </h2>
                 <div class="flex flex-col gap-2">
                     <template
                         v-for="(diagnosis, key) in record.diagnoses"
@@ -76,16 +102,18 @@ export default defineNuxtComponent({
                             class="entity-card"
                         >
                             <div>
-                                <strong><VCIcon name="fa6-solid:clock" /> Datum</strong>
-                                {{ diagnosis.recordedOn }}
+                                <strong><VCIcon name="fa6-solid:clock" /> Erfasst am</strong>
+                                {{ formatDate(diagnosis.recordedOn) }}
                             </div>
                             <div v-if="diagnosis.familyControlLevel">
-                                <strong><VCIcon name="fa6-solid:house-user" /> Family Control Level</strong>
-                                <DCodingText :entity="diagnosis.familyControlLevel" />
+                                <strong><VCIcon name="fa6-solid:house-user" /> Familienkontrolle</strong> <DCodingText
+                                    :entity="diagnosis.familyControlLevel"
+                                />
                             </div>
                             <div v-if="diagnosis.missingCodeReason">
-                                <strong><VCIcon name="fa6-solid:circle-question" /> Grund für fehlenden Code</strong>
-                                {{ diagnosis.missingCodeReason }}
+                                <strong><VCIcon name="fa6-solid:circle-question" /> Grund für fehlenden Code</strong> <DCodingText
+                                    :entity="diagnosis.missingCodeReason"
+                                />
                             </div>
                             <div>
                                 <strong><VCIcon name="fa6-solid:tags" /> Kategorien</strong>
@@ -93,7 +121,11 @@ export default defineNuxtComponent({
                                     v-for="item in diagnosis.codes"
                                     :key="item.code"
                                 >
-                                    <span class="ms-1 inline-flex rounded-full border border-border bg-bg px-2 py-0.5 text-xs">
+                                    <span class="ms-1 inline-flex gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-xs">
+                                        <span
+                                            v-if="item.display"
+                                            class="font-mono"
+                                        >{{ codeText(item) }}</span>
                                         {{ item.display || item.code }}
                                     </span>
                                 </template>
@@ -109,9 +141,9 @@ export default defineNuxtComponent({
         </div>
 
         <div class="mb-3">
-            <h5 class="section-label mb-2">
+            <h2 class="section-label mb-2">
                 HPO
-            </h5>
+            </h2>
             <div class="entity-card">
                 <div>
                     <strong><VCIcon name="fa6-solid:tags" /> Terme</strong>
@@ -128,9 +160,9 @@ export default defineNuxtComponent({
         </div>
 
         <div v-if="record.therapies">
-            <h5 class="section-label mb-2">
+            <h2 class="section-label mb-2">
                 Therapien
-            </h5>
+            </h2>
             <div class="flex flex-col gap-2">
                 <template
                     v-for="(item, index) in record.therapies"
@@ -140,41 +172,23 @@ export default defineNuxtComponent({
                         v-if="item.history[0]"
                         class="entity-card"
                     >
-                        <div>
-                            <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong>
-                            <template
-                                v-for="(el, idx) in item.history[0].medication"
-                                :key="idx"
-                            >
-                                {{ idx > 0 ? ', ' : '' }} {{ el.display || el.code }}
-                            </template>
-                        </div>
-                        <div v-if="item.history[0].period">
-                            <strong><VCIcon name="fa6-solid:calendar-days" /> Zeitraum</strong>
-                            {{ item.history[0].period.start }} - {{ item.history[0].period.end }}
-                        </div>
                         <div v-if="item.history[0].category">
                             <strong><VCIcon name="fa6-solid:tags" /> Status</strong>
                             {{ item.history[0].category.display || item.history[0].category.code }}
                         </div>
                         <div v-if="item.history[0].type">
-                            <strong><VCIcon name="fa6-solid:layer-group" /> Type</strong>
+                            <strong><VCIcon name="fa6-solid:layer-group" /> Art</strong>
                             {{ item.history[0].type.display || item.history[0].type.code }}
                         </div>
                         <div v-if="item.history[0].medication">
-                            <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong>
-                            <DCodingCommaList :items="item.history[0].medication" />
+                            <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong> <DCodingCommaList :items="item.history[0].medication" />
                         </div>
                         <div v-if="item.history[0].period">
                             <strong><VCIcon name="fa6-solid:calendar-days" /> Zeitraum</strong>
-                            {{ item.history[0].period.start }}
-                            <template v-if="item.history[0].period.end">
-                                - {{ item.history[0].period.end }}
-                            </template>
+                            {{ formatPeriod(item.history[0].period) }}
                         </div>
                         <div v-if="item.history[0].notes">
-                            <strong><VCIcon name="fa6-solid:note-sticky" /> Notiz</strong>
-                            <DCommaList :items="item.history[0].notes" />
+                            <strong><VCIcon name="fa6-solid:note-sticky" /> Notiz</strong> <DCommaList :items="item.history[0].notes" />
                         </div>
                     </div>
                 </template>

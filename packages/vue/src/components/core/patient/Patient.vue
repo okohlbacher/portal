@@ -4,6 +4,7 @@ import { defineComponent } from 'vue';
 import type { Patient } from '@dnpm-dip/http-kit';
 import DFact from '../../utility/DFact.vue';
 import DCodingText from '../coding/DCodingText';
+import { formatAge, formatDate } from '../../../utils/format';
 
 export default defineComponent({
     components: { DCodingText, DFact },
@@ -13,13 +14,16 @@ export default defineComponent({
             required: true,
         },
     },
+    setup() {
+        return { formatAge, formatDate };
+    },
 });
 </script>
 <template>
     <div>
-        <h5 class="section-label mb-2">
+        <h2 class="section-label mb-2">
             Stammdaten
-        </h5>
+        </h2>
         <div class="entity-card">
             <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <DFact
@@ -29,24 +33,24 @@ export default defineComponent({
                     <DCodingText :entity="entity.gender" />
                 </DFact>
                 <DFact
-                    label="Geburtstag"
+                    :label="/^\d{4}-\d{2}$/.test(entity.birthDate) ? 'Geburtsmonat' : 'Geburtsdatum'"
                     icon="fa6-solid:cake-candles"
                 >
-                    {{ entity.birthDate }}
+                    {{ formatDate(entity.birthDate) }}
                 </DFact>
                 <DFact
                     v-if="entity.age"
                     label="Alter"
                     icon="fa6-solid:hourglass-half"
                 >
-                    {{ entity.age.value }} {{ entity.age.unit }}
+                    {{ formatAge(entity.age) }}
                 </DFact>
                 <DFact
                     v-if="entity.dateOfDeath"
                     label="Todestag"
                     icon="fa6-solid:skull"
                 >
-                    {{ entity.dateOfDeath }}
+                    {{ formatDate(entity.dateOfDeath) }}
                 </DFact>
                 <DFact
                     v-if="entity.managingSite"

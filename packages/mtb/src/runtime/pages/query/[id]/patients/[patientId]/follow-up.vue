@@ -1,5 +1,10 @@
 <script lang="ts">
-import { DCodingCommaList, DCommaList } from '@dnpm-dip/vue';
+import { 
+    DCodingCommaList, 
+    DCommaList, 
+    formatDate, 
+    formatPeriod, 
+} from '@dnpm-dip/vue';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
 import { defineNuxtComponent } from '#app';
@@ -21,14 +26,23 @@ export default defineNuxtComponent({
             required: true,
         },
     },
+    setup() {
+        return { formatDate, formatPeriod };
+    },
 });
 </script>
 <template>
+    <p
+        v-if="!record.followUps?.length && !record.systemicTherapies?.length && !record.responses?.length"
+        class="text-sm text-fg-muted"
+    >
+        Keine Verlaufsdaten übermittelt.
+    </p>
     <template v-if="record.followUps && record.followUps.length > 0">
         <div>
-            <h5 class="section-label mb-2">
-                Follow-Ups
-            </h5>
+            <h2 class="section-label mb-2">
+                Verlaufsdokumentation
+            </h2>
         </div>
         <div class="entity-card-group flex-row justify-evenly mb-3">
             <template
@@ -36,10 +50,10 @@ export default defineNuxtComponent({
                 :key="key"
             >
                 <div class="entity-card grow">
-                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ item.date }}</div>
+                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(item.date) }}</div>
                     <div v-if="item.lastContactDate">
                         <strong><VCIcon name="fa6-solid:calendar-check" /> Letzter Kontakt</strong>
-                        {{ item.lastContactDate }}
+                        {{ formatDate(item.lastContactDate) }}
                     </div>
                     <div v-if="item.patientStatus">
                         <strong><VCIcon name="fa6-solid:heart-pulse" /> Patientenstatus</strong>
@@ -54,9 +68,9 @@ export default defineNuxtComponent({
 
     <template v-if="record.systemicTherapies">
         <div>
-            <h5 class="section-label mb-2">
+            <h2 class="section-label mb-2">
                 Durchgeführte Therapien
-            </h5>
+            </h2>
         </div>
         <template
             v-for="(history, key) in record.systemicTherapies"
@@ -83,17 +97,14 @@ export default defineNuxtComponent({
                                 </div>
                             </div>
                             <div v-if="item.medication">
-                                <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong>
-                                <DCodingCommaList :items="item.medication" />
+                                <strong><VCIcon name="fa6-solid:pills" /> Medikation</strong> <DCodingCommaList :items="item.medication" />
                             </div>
                         </div>
                         <div class="flex-1 basis-0 px-2">
                             <div v-if="item.period">
                                 <div>
                                     <strong><VCIcon name="fa6-solid:calendar-days" /> Zeitraum</strong>
-                                    {{ item.period.start }} <template v-if="item.period.end">
-                                        - {{ item.period.end }}
-                                    </template>
+                                    {{ formatPeriod(item.period) }}
                                 </div>
                             </div>
                             <div v-if="item.dosage">
@@ -118,8 +129,7 @@ export default defineNuxtComponent({
                             </div>
                             <div v-if="item.notes">
                                 <div>
-                                    <strong><VCIcon name="fa6-solid:note-sticky" /> Notiz</strong>
-                                    <DCommaList :items="item.notes" />
+                                    <strong><VCIcon name="fa6-solid:note-sticky" /> Notiz</strong> <DCommaList :items="item.notes" />
                                 </div>
                             </div>
                         </div>
@@ -129,13 +139,11 @@ export default defineNuxtComponent({
         </template>
     </template>
 
-    <hr>
-
     <template v-if="record.responses">
         <div>
-            <h5 class="section-label mb-2">
-                Responses
-            </h5>
+            <h2 class="section-label mb-2">
+                Ansprechen
+            </h2>
         </div>
         <div class="entity-card-group flex-row justify-evenly">
             <template
@@ -143,7 +151,7 @@ export default defineNuxtComponent({
                 :key="item.id"
             >
                 <div class="entity-card grow mb-3">
-                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ item.effectiveDate }}</div>
+                    <div><strong><VCIcon name="fa6-solid:clock" /> Datum</strong> {{ formatDate(item.effectiveDate) }}</div>
                     <div><strong><VCIcon name="fa6-solid:calculator" /> Code</strong> {{ item.value.display || item.value.code }}</div>
                     <div v-if="item.method">
                         <strong><VCIcon name="fa6-solid:flask" /> Methode</strong>

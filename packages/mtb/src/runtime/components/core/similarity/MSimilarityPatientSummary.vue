@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mtbSimilaritySummarySchema } from '../../../domains/similarity/schemas';
-import { DFact } from '@dnpm-dip/vue';
+import { DFact, formatDate } from '@dnpm-dip/vue';
 import { computed } from 'vue';
 
 const props = withDefaults(defineProps<{
@@ -38,13 +38,34 @@ function summaryFields(summary : unknown) : Array<[string, string | number | nul
         ['Vitalstatus', (p.vitalStatus.display || p.vitalStatus.code)],
         ['Standort', p.managingSite],
         ['Hauptdiagnose', p.mainDiagnosis ? `${p.mainDiagnosis.code} · ${p.mainDiagnosis.display}` : null],
-        ['Letzte Empfehlung', p.lastRecommendation ? `${p.lastRecommendation.issuedOn} · ${p.lastRecommendation.medications.map((m) => m.display).join(', ')}` : null],
+        // The summary carries one recommendation: the highest-priority one of the latest care plan.
+        ['Letzte Empfehlung (höchste Priorität)', p.lastRecommendation ?
+            `${formatDate(p.lastRecommendation.issuedOn)} · ${p.lastRecommendation.medications.map((m) => m.display).join(', ')}` :
+            null],
         ['Evidenzgrad', p.lastRecommendation?.levelOfEvidence === 'undefined' ? '' : p.lastRecommendation?.levelOfEvidence],
-        ['Bestes Ansprechen', p.bestResponse ? `${p.bestResponse.response.code} · ${p.bestResponse.date}` : null],
+        ['Bestes Ansprechen', p.bestResponse ? `${p.bestResponse.response.code} · ${formatDate(p.bestResponse.date)}` : null],
     ];
 }
 const fields = computed(() => summaryFields(props.summary));
+function isEqual(value : string | number | null | undefined, other : string | number | null | undefined) {
+    return value != null && value !== '' && value === other;
+}
 const candidateFields = computed(() => summaryFields(props.candidate));
+function medications(summary : unknown) {
+    const parsed = mtbSimilaritySummarySchema.safeParse(summary);
+
+    return parsed.success ? (parsed.data.lastRecommendation?.medications ?? []).map((m) => m.code || m.display).sort().join('|') : '';
+}
+// An evidence level is only "the same" for the same drugs; m1A for crizotinib and m1A for another drug say nothing in common.
+function sameValue(label : string, index : number) {
+    const value = fields.value[index]?.[1];
+
+    if (!isEqual(value, candidateFields.value[index]?.[1])) {
+        return false;
+    }
+
+    return label !== 'Evidenzgrad' || (medications(props.summary) !== '' && medications(props.summary) === medications(props.candidate));
+}
 const compact = computed(() => {
     const p = patient.value;
 
@@ -61,7 +82,7 @@ const compact = computed(() => {
     if (p.bestResponse) {
         const response = p.bestResponse.response.code || p.bestResponse.response.display;
 
-        values.push(`Bestes Ansprechen: ${response}${p.bestResponse.date ? ` (${p.bestResponse.date})` : ''}`);
+        values.push(`Bestes Ansprechen: ${response}${p.bestResponse.date ? ` (${formatDate(p.bestResponse.date)})` : ''}`);
     }
 
     values.push((p.vitalStatus.display || p.vitalStatus.code).toLocaleLowerCase('de-DE'));
@@ -72,7 +93,7 @@ const compact = computed(() => {
         const medications = recommendation.medications.map((medication) => medication.display).join(', ');
         const grade = evidence.value ? ` (${evidence.value})` : '';
 
-        values.push(`Empfehlung: ${medications}${grade}`);
+        values.push(`Empfehlung (höchste Prio.): ${medications}${grade}`);
     }
 
     if (p.ageYears !== null) {
@@ -120,9 +141,9 @@ const criterion = computed(() => {
     return '';
 });
 function parts(value : string | number) {
-    return String(value).split(/(\S+ \(\d{4}-\d{2}(?:-\d{2})?\)|\(?\d{4}-\d{2}(?:-\d{2})?\)?)/g).map((text) => ({
+    return String(value).split(/(\S+ \((?:\d{2}\.)?\d{2}\.\d{4}\)|\(?(?:\d{2}\.)?\d{2}\.\d{4}\)?)/g).map((text) => ({
         text,
-        date: /\d{4}-\d{2}(?:-\d{2})?\)?$/.test(text),
+        date: /(?:\d{2}\.)?\d{2}\.\d{4}\)?$/.test(text),
     }));
 }
 </script>
@@ -141,10 +162,7 @@ function parts(value : string | number) {
             <span
                 role="rowheader"
                 class="col-span-2 text-xs font-medium text-fg-muted sm:col-span-1"
-            ><span
-                v-if="value != null && value !== '' && value === candidateFields[index]?.[1]"
-                class="text-fg-muted"
-            ><span aria-hidden="true">= </span><span class="sr-only">gleich </span></span>{{ label }}</span>
+            >{{ label }}</span>
             <span
                 role="cell"
                 class="text-sm font-light"
@@ -161,6 +179,10 @@ function parts(value : string | number) {
                 v-for="(part, partIndex) in parts(candidateFields[index]?.[1] ?? '–')"
                 :key="partIndex"
             ><span :class="{ 'whitespace-nowrap': part.date }">{{ part.text }}</span></template></span>
+            <span
+                role="cell"
+                class="col-span-2 text-xs font-normal text-fg-muted sm:col-span-1"
+            ><template v-if="sameValue(label, index)"><span aria-hidden="true">= </span>gleich</template></span>
         </div>
     </div>
     <span

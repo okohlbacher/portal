@@ -29,8 +29,10 @@ onUnmounted(() => observer?.disconnect());
 
 const props = withDefaults(defineProps<{
     overview : unknown,
+    hitLabel? : string,
     variant? : 'compact' | 'full'
 }>(), { variant: 'full' });
+const count = (value : number) => value.toLocaleString('de-DE');
 function measure() {
     if (!expanded.value && content.value) {
         overflow.value = content.value.scrollHeight > content.value.clientHeight || content.value.scrollWidth > content.value.clientWidth;
@@ -53,32 +55,34 @@ const compact = computed(() => {
         return '';
     }
 
-    const values = [`Treffer: ${d.hits}`];
+    const values = [];
 
     if (d.byVerificationStatus) {
         const status = d.byVerificationStatus;
         const counts = [];
 
-        counts.push(`Bestätigt: ${status.confirmed}`);
-        counts.push(`Teilweise bestätigt: ${status.partial}`);
-        counts.push(`Vorläufig: ${status.provisional}`);
-        counts.push(`Nicht bestätigt: ${status.unconfirmed}`);
+        counts.push(`Bestätigt: ${count(status.confirmed)}`);
+        counts.push(`Teilweise bestätigt: ${count(status.partial)}`);
+        counts.push(`Vorläufig: ${count(status.provisional)}`);
+        counts.push(`Nicht bestätigt: ${count(status.unconfirmed)}`);
         values.push(`Verifikationsstatus: ${counts.join(', ')}`);
     }
 
     if (d.topDiagnoses?.length) {
-        const diagnoses = d.topDiagnoses.map((item) => `${item.code.code} – ${item.code.display}: ${item.count}`);
+        const diagnoses = d.topDiagnoses.map((item) => `${item.code.code} – ${item.code.display}: ${count(item.count)}`);
 
         values.push(`Häufigste Diagnosen: ${diagnoses.join(', ')}`);
     }
 
     if (d.topGenes?.length) {
-        const genes = d.topGenes.map((item) => `${item.gene}: ${item.count}`);
+        const genes = d.topGenes.map((item) => `${item.gene}: ${count(item.count)}`);
 
         values.push(`Häufigste Gene: ${genes.join(', ')}`);
     }
 
-    return values.join(' · ');
+    const hits = `${count(d.hits)} Treffer${props.hitLabel ? ` (Übereinstimmung ab ${props.hitLabel})` : ''}`;
+
+    return values.length ? `${hits}: ${values.join(' · ')}` : hits;
 });
 </script>
 <template>
@@ -98,7 +102,8 @@ const compact = computed(() => {
             v-else-if="data.hits === 0"
             role="status"
         >
-            Kein Fall erreicht die Trefferschwelle.
+            {{ hitLabel ? `Kein Treffer (Übereinstimmung ab ${hitLabel}); die Liste zeigt schwächere Übereinstimmungen.` :
+                'Kein Fall erreicht die Trefferschwelle.' }}
         </p>
         <div
             v-else-if="variant === 'compact'"
@@ -130,14 +135,14 @@ const compact = computed(() => {
                 aria-label="Ergebnisübersicht"
             >
                 <DFact label="Treffer">
-                    {{ data.hits }}
+                    {{ count(data.hits) }}
                 </DFact>
                 <DFact label="Verifikationsstatus">
                     <dl v-if="data.byVerificationStatus">
-                        <dt>Bestätigt</dt><dd>{{ data.byVerificationStatus.confirmed }}</dd>
-                        <dt>Teilweise bestätigt</dt><dd>{{ data.byVerificationStatus.partial }}</dd>
-                        <dt>Vorläufig</dt><dd>{{ data.byVerificationStatus.provisional }}</dd>
-                        <dt>Nicht bestätigt</dt><dd>{{ data.byVerificationStatus.unconfirmed }}</dd>
+                        <dt>Bestätigt</dt><dd>{{ count(data.byVerificationStatus.confirmed) }}</dd>
+                        <dt>Teilweise bestätigt</dt><dd>{{ count(data.byVerificationStatus.partial) }}</dd>
+                        <dt>Vorläufig</dt><dd>{{ count(data.byVerificationStatus.provisional) }}</dd>
+                        <dt>Nicht bestätigt</dt><dd>{{ count(data.byVerificationStatus.unconfirmed) }}</dd>
                     </dl>
                     <span v-else>–</span>
                 </DFact>
@@ -147,7 +152,7 @@ const compact = computed(() => {
                             v-for="item in data.topDiagnoses"
                             :key="item.code.code"
                         >
-                            {{ item.code.code }} – {{ item.code.display }}: {{ item.count }}
+                            {{ item.code.code }} – {{ item.code.display }}: {{ count(item.count) }}
                         </li>
                     </ul>
                     <span v-else>–</span>
@@ -158,7 +163,7 @@ const compact = computed(() => {
                             v-for="item in data.topGenes"
                             :key="item.gene"
                         >
-                            {{ item.gene }}: {{ item.count }}
+                            {{ item.gene }}: {{ count(item.count) }}
                         </li>
                     </ul>
                     <span v-else>–</span>

@@ -19,7 +19,7 @@ export default defineNuxtComponent({
 </script>
 
 <template>
-    <VCToastProvider>
+    <VCToastProvider label="Benachrichtigung">
         <div id="app">
             <PageHeader />
             <div class="page-wrapper">
@@ -28,7 +28,10 @@ export default defineNuxtComponent({
                     <slot />
                 </div>
             </div>
-            <VCToaster position="top-center" />
+            <VCToaster
+                position="top-center"
+                label="Benachrichtigungen ({hotkey})"
+            />
             <VCAlertDialogProvider />
             <PageFooter />
         </div>

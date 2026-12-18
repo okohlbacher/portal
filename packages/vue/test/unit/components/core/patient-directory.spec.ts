@@ -370,19 +370,21 @@ describe('patient directory', () => {
 
         const table = wrapper.get('[role="table"][aria-label="Treffer"]');
         const rows = table.findAll('[role="rowgroup"]')[1]!.findAll('[role="row"]');
-        const heading = wrapper.findAll('h2').find((item) => item.text() === 'Treffer')!;
+        const heading = wrapper.findAll('h2').find((item) => item.text().startsWith('Treffer'))!;
 
         expect(rows.map((row) => row.findAll('[role="cell"]')[0]!.text())).toEqual(entries.map((entry) => entry.id));
         expect(table.findAll('[role="columnheader"]')).toHaveLength(7);
         expect(table.findAll('button')).toHaveLength(0);
-        expect(wrapper.find('[aria-live="polite"]').text()).toBe(size > 10 ? 'Mehr als 10 Treffer' : `${entries.length} Treffer`);
+        expect(heading.text()).toBe(size > 10 ? 'Treffer (mehr als 10)' : `Treffer (${entries.length})`);
+        // The count is announced once: by the live region when focus goes to the hit, otherwise by the focused heading.
+        expect(wrapper.find('[aria-live="polite"]').text()).toBe(full ? `${entries.length} Treffer` : '');
         expect(document.activeElement).toBe(full ? rows[0]!.get('a').element : heading.element);
         expect(heading.attributes('tabindex')).toBe('-1');
         expect(router.currentRoute.value.fullPath).toBe('/mtb/patients?page=1&sort=-lastBoardDecision&days=all');
         expect(client.requests.filter((req) => req.url.includes(':lookup'))).toHaveLength(1);
 
         if (size > 10) {
-            expect(wrapper.text()).toContain('Mehr als 10 Treffer. Die ersten 10 werden angezeigt; weitere Zeichen grenzen die Suche ein.');
+            expect(wrapper.text()).toContain('Die ersten 10 werden angezeigt; weitere Zeichen grenzen die Suche ein.');
         }
 
         const controls = wrapper.findAll('input, button, a');
@@ -515,7 +517,9 @@ describe('patient directory', () => {
         fail = false;
         await wrapper.findAll('button').find((button) => button.text() === 'Erneut versuchen')!.trigger('click');
         await flushPromises();
-        expect(wrapper.find('[aria-live="polite"]').text()).toBe('1 Treffer');
+        // "psn" is a prefix: focus goes to the heading, which carries the count, so the live region stays silent.
+        expect(wrapper.find('[aria-live="polite"]').text()).toBe('');
+        expect(wrapper.findAll('h2').some((item) => item.text() === 'Treffer (1)')).toBe(true);
     });
 
     it.each([
@@ -581,6 +585,38 @@ describe('patient directory', () => {
             days: 'all', 
         });
         expect(listRequests(client).at(-1)).toMatchObject({ offset: '50', limit: '25' });
+    });
+
+    it('moves focus to the table and announces the page after paging', async () => {
+        const { wrapper, router } = await setup({ handlers: { 'GET /mtb/queries/:id/patient-directory': () => ({ entries: [patient], size: 1284 }) } });
+
+        await flushPromises();
+        wrapper.findComponent(VCPagination).vm.$emit('load', { offset: 25 });
+        await flushPromises();
+        await nextTick();
+        expect(router.currentRoute.value.query.page).toBe('2');
+        expect(document.activeElement).toBe(wrapper.get('[aria-label="Patienten des Standorts"]').element);
+        expect(wrapper.findAll('[aria-live="polite"]').map((item) => item.text())).toContain('Seite 2 von 52');
+
+        await router.push('/mtb/patients?page=3&sort=-lastBoardDecision&days=all');
+        await flushPromises();
+        expect(wrapper.findAll('[aria-live="polite"]').map((item) => item.text())).not.toContain('Seite 3 von 52');
+    });
+
+    it('uses one column template for hits and list, with a narrow code column', async () => {
+        const { wrapper } = await setup({ handlers: { 'POST /mtb/queries/:id/patient-directory:lookup': () => ({ entries: [patient], size: 1 }) } });
+
+        await flushPromises();
+        await wrapper.get('input').setValue('PSN/Case');
+        await wrapper.get('form').trigger('submit');
+        await flushPromises();
+
+        const grids = wrapper.findAll('[role="table"]').map((table) => table.classes().find((name) => name.startsWith('xl:grid-cols-')));
+
+        expect(grids).toHaveLength(2);
+        expect(grids[0]).toBe(grids[1]);
+        expect(grids[0]).toContain('fit-content(21rem)');
+        expect(grids[0]).not.toContain('minmax(21rem');
     });
 
     it('keeps rows visible and busy while another page loads', async () => {

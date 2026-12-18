@@ -182,7 +182,7 @@ describe('DSimilarityGenericExplanation', () => {
 
         await flushPromises();
 
-        const lines = row.findAll('dl > div').filter((entry) => !entry.find('dt').exists());
+        const lines = row.findAll('[data-row-facts]');
 
         expect(lines).toHaveLength(1);
 

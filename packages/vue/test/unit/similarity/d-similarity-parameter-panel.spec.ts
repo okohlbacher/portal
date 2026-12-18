@@ -325,6 +325,24 @@ describe('DSimilarityParameterPanel', () => {
         expect(column.get('[role=slider]').attributes('aria-label')).toBe(spec.label);
         wrapper.unmount();
     });
+    it('should say why the MTB therapy criterion has no basis at the index patient', async () => {
+        const fixture = cases.find((c) => c.name === 'MTB')!;
+        const queryAssessable = Object.fromEntries(fixture.descriptor.modalities.map((m) => [m.id, m.id !== 'therapy']));
+        const { wrapper } = mountComponent(DSimilarityParameterPanel, {
+            descriptor: fixture.descriptor,
+            parameters: fixture.view.request.parameters,
+            queryAssessable,
+            useCase: 'MTB',
+        });
+
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('Ohne Vergleichsgrundlage beim Indexpatienten: Therapie (keine begonnene Therapie)');
+        expect(wrapper.text()).not.toContain('Keine Angaben');
+        await wrapper.setProps({ useCase: 'RD' });
+        expect(wrapper.text()).toContain('Ohne Vergleichsgrundlage beim Indexpatienten: Therapie');
+        expect(wrapper.text()).not.toContain('keine begonnene Therapie');
+    });
     it.each(cases)('should place missing-data hints below all towers for $name', async (fixture) => {
         const queryAssessable = Object.fromEntries(fixture.descriptor.modalities.map((m) => [m.id, false]));
         const { wrapper } = mountComponent(DSimilarityParameterPanel, {
@@ -338,9 +356,9 @@ describe('DSimilarityParameterPanel', () => {
         const labels = fixture.descriptor.modalities.map((m) => m.label).join(', ');
 
         if (labels) {
-            expect(wrapper.text()).toContain(`Keine vergleichbaren Angaben beim Indexpatienten: ${labels}`);
+            expect(wrapper.text()).toContain(`Ohne Vergleichsgrundlage beim Indexpatienten: ${labels}`);
         } else {
-            expect(wrapper.text()).not.toContain('Keine vergleichbaren Angaben');
+            expect(wrapper.text()).not.toContain('Ohne Vergleichsgrundlage');
         }
 
         wrapper.unmount();
@@ -357,11 +375,11 @@ describe('DSimilarityParameterPanel', () => {
 
         const columns = wrapper.findAllComponents(DSimilarityEqualizerColumn);
 
-        expect(wrapper.text()).toContain('Keine vergleichbaren Angaben beim Indexpatienten: Diagnose');
+        expect(wrapper.text()).toContain('Ohne Vergleichsgrundlage beim Indexpatienten: Diagnose');
         expect(columns).toHaveLength(4);
 
         for (const column of columns) {
-            expect(column.text()).not.toContain('Keine vergleichbaren Angaben');
+            expect(column.text()).not.toContain('Ohne Vergleichsgrundlage');
             expect(column.findAll('[role="slider"]')).toHaveLength(1);
             expect(column.get('[role=slider]').attributes('aria-valuetext')).toBeTruthy();
         }
@@ -456,7 +474,7 @@ describe('DSimilarityParameterPanel', () => {
         expect(wrapper.get('button[aria-label=Vergleichsregeln]').attributes('aria-expanded')).toBe('false');
         expect(wrapper.text()).toContain('wie Vorgabe');
         expect(wrapper.text()).toContain('Erweitert');
-        expect(wrapper.text()).toContain('Keine vergleichbaren Angaben beim Indexpatienten: Diagnose');
+        expect(wrapper.text()).toContain('Ohne Vergleichsgrundlage beim Indexpatienten: Diagnose');
         wrapper.unmount();
     });
 });

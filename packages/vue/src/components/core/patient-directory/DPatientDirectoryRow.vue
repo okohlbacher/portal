@@ -109,7 +109,7 @@ const summary = computed(() => [decision.value ? `Beschluss ${decision.value}` :
         </p>
         <div
             role="cell"
-            class="flex flex-wrap gap-1 xl:gap-x-2"
+            class="flex flex-wrap gap-1 xl:flex-nowrap xl:gap-x-2"
         >
             <slot name="open" />
             <slot

@@ -82,6 +82,9 @@ const page = computed(() => {
 });
 const sort = computed(() => typeof route.query.sort === 'string' && sorts.includes(route.query.sort) ? route.query.sort : '-lastBoardDecision');
 const pageSize = 25;
+// One column template for the lookup hits and the list, so both grids line up. The code column fits a
+// six-character code and is capped for rows that fall back to the full pseudonym; the diagnosis takes the rest.
+const gridColumns = 'xl:grid-cols-[fit-content(21rem)_4rem_5.5rem_5.5rem_minmax(10rem,1fr)_max-content_max-content]';
 const dayChoices = ['7', '14', '30', '90', '365', 'all'];
 const storageKey = `dip.directory.${props.useCase}.days`;
 function storedDays() {
@@ -160,6 +163,8 @@ const hits = ref<PatientDirectoryEntry[]>([]);
 const hitCount = ref(0);
 const hitText = computed(() => hitCount.value > 10 ? 'Mehr als 10 Treffer' : `${hits.value.length} Treffer`);
 const miss = ref(false);
+// The count is announced once: by the live region, or by the focused "Treffer (n)" heading.
+const hitsAnnounced = ref(false);
 const searching = ref(false);
 const lookupError = ref(false);
 const tooLong = ref(false);
@@ -186,6 +191,7 @@ function clearResult() {
     lookupVersion++;
     hits.value = [];
     hitCount.value = 0;
+    hitsAnnounced.value = false;
     miss.value = false;
     lookupError.value = false;
 }
@@ -204,6 +210,14 @@ function setPage(value: number, order = sort.value) {
 const table = ref<HTMLElement>();
 const emptyText = ref<HTMLElement>();
 let focusAfterLoad = false;
+let announcePage = false;
+const pageText = ref('');
+// Pager: the clicked page button is replaced on re-render, so focus moves to the table and the new page is announced.
+function goToPage(value: number) {
+    focusAfterLoad = true;
+    announcePage = true;
+    void setPage(value);
+}
 function setFilter(value: string, onlyUnsolved = unsolved.value, options: { focus?: boolean, persist?: boolean } = {}) {
     if (options.persist && value !== days.value) {
         try {
@@ -214,6 +228,7 @@ function setFilter(value: string, onlyUnsolved = unsolved.value, options: { focu
     }
 
     focusAfterLoad = !!options.focus;
+    announcePage = false;
     void router.replace({ path: `/${props.useCase}/patients`, query: listQuery(1, sort.value, value, onlyUnsolved) });
 }
 
@@ -226,6 +241,7 @@ async function load() {
 
     loading.value = true;
     listError.value = false;
+    pageText.value = '';
 
     const requestedPage = page.value;
     const order = sort.value;
@@ -269,6 +285,12 @@ async function load() {
 
             if (focusAfterLoad && !reloadPending) {
                 focusAfterLoad = false;
+
+                if (announcePage && !listError.value) {
+                    pageText.value = `Seite ${page.value} von ${Math.max(1, Math.ceil(total.value / pageSize))}`;
+                }
+
+                announcePage = false;
                 void nextTick(() => (rows.value.length ? table.value : emptyText.value)?.focus());
             }
 
@@ -328,6 +350,7 @@ async function lookup() {
         }
 
         if (hits.value.length === 1 && (hits.value[0]!.id.length === value.length || value.length === 6)) {
+            hitsAnnounced.value = true;
             hitBlock.value?.querySelector<HTMLElement>('a')?.focus();
         } else if (hits.value.length) {
             hitHeading.value?.focus();
@@ -533,7 +556,7 @@ onBeforeUnmount(() => {
                         class="sr-only"
                         aria-live="polite"
                     >
-                        {{ hits.length ? hitText : miss ? 'Kein Treffer' : '' }}
+                        {{ hitsAnnounced ? hitText : miss ? 'Kein Treffer' : '' }}
                     </p>
                     <p
                         v-if="miss"
@@ -573,16 +596,19 @@ onBeforeUnmount(() => {
                         tabindex="-1"
                         class="section-label px-3"
                     >
-                        Treffer
+                        Treffer ({{ hitCount > 10 ? 'mehr als 10' : hits.length }})
                     </h2>
-                    <p class="px-3">
-                        {{ hitCount > 10 ? 'Mehr als 10 Treffer. Die ersten 10 werden angezeigt; weitere Zeichen grenzen die Suche ein.' : hitText }}
+                    <p
+                        v-if="hitCount > 10"
+                        class="px-3"
+                    >
+                        Die ersten 10 werden angezeigt; weitere Zeichen grenzen die Suche ein.
                     </p>
                     <div
                         role="table"
                         aria-label="Treffer"
-                        class="xl:grid
-                            xl:grid-cols-[minmax(21rem,max-content)_4rem_5.5rem_5.5rem_minmax(7.25rem,1fr)_max-content_minmax(min-content,auto)]"
+                        class="xl:grid"
+                        :class="gridColumns"
                     >
                         <div
                             role="rowgroup"
@@ -676,6 +702,7 @@ onBeforeUnmount(() => {
                     >
                         <input
                             type="checkbox"
+                            class="size-6 shrink-0"
                             :checked="unsolved"
                             @change="setFilter(days, ($event.target as HTMLInputElement).checked)"
                         >
@@ -746,9 +773,8 @@ onBeforeUnmount(() => {
                     tabindex="-1"
                     aria-label="Patienten des Standorts"
                     :aria-busy="loading"
-                    class="rounded-md border border-border bg-bg xl:grid
-                        xl:grid-cols-[minmax(21rem,max-content)_4rem_5.5rem_5.5rem_minmax(7.25rem,1fr)_max-content_minmax(min-content,auto)]"
-                    :class="{ 'opacity-60': loading && rows.length }"
+                    class="rounded-md border border-border bg-bg xl:grid"
+                    :class="[gridColumns, { 'opacity-60': loading && rows.length }]"
                 >
                     <div
                         role="rowgroup"
@@ -841,7 +867,7 @@ onBeforeUnmount(() => {
                     class="sr-only"
                     aria-live="polite"
                 >
-                    {{ loading ? 'Patienten werden geladen …' : '' }}
+                    {{ loading ? 'Patienten werden geladen …' : pageText }}
                 </p>
                 <p
                     v-if="rows.some((row) => row.shortIdShared)"
@@ -860,7 +886,7 @@ onBeforeUnmount(() => {
                         :limit="pageSize"
                         :offset="(page - 1) * pageSize"
                         :busy="loading"
-                        @load="setPage(Math.floor($event.offset / pageSize) + 1)"
+                        @load="goToPage(Math.floor($event.offset / pageSize) + 1)"
                     />
                 </nav>
             </section>

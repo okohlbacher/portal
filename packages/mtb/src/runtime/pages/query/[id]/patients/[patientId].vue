@@ -1,6 +1,11 @@
 <script lang="ts">
 import { shortId } from '@dnpm-dip/kit';
-import { DSimilarityEntryButton, getPatientDirectoryFrom, useToast } from '@dnpm-dip/vue';
+import {
+    DPseudonymDisclosure,
+    DSimilarityEntryButton,
+    getPatientDirectoryFrom,
+    useToast,
+} from '@dnpm-dip/vue';
 import { usePermissionCheckState } from '@authup/client-web-kit';
 import { PermissionName } from '../../../../domains';
 import { 
@@ -22,11 +27,14 @@ import {
     useRoute,
 } from '#app';
 import { injectHTTPClient } from '../../../../core/http-client';
+import MPatientRecordSummary from '../../../../components/core/MPatientRecordSummary.vue';
 import type { PatientRecord, QuerySession } from '../../../../domains';
 
 export default defineComponent({
     components: {
+        DPseudonymDisclosure,
         DSimilarityEntryButton,
+        MPatientRecordSummary,
         VCButton, 
         VCIcon, 
         VCNavItems, 
@@ -106,7 +114,7 @@ export default defineComponent({
                     activeMatch: `${base}/plans`,
                 },
                 {
-                    name: 'Follow-UP',
+                    name: 'Verlauf',
                     icon: 'fa6-solid:circle-arrow-up',
                     url: `${base}/follow-up${directorySuffix}`,
                     activeMatch: `${base}/follow-up`,
@@ -141,62 +149,67 @@ export default defineComponent({
 });
 </script>
 <template>
-    <div>
-        <header class="mb-4 flex items-center gap-4">
+    <main lang="de">
+        <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <span
-                class="flex size-12 shrink-0 items-center justify-center rounded-xl
+                class="flex size-10 sm:size-12 shrink-0 items-center justify-center rounded-xl
                        bg-gradient-to-br from-primary-500 to-primary-700 text-xl text-on-primary shadow-md"
+                aria-hidden="true"
             >
                 <VCIcon name="fa6-solid:hospital-user" />
             </span>
-            <div class="min-w-0">
-                <h1 class="mb-0 text-2xl font-bold tracking-tight">
-                    Patient
+            <div class="min-w-0 flex-1">
+                <h1 class="mb-0 text-xl sm:text-2xl font-bold tracking-tight">
+                    Patient <span
+                        class="font-mono"
+                        :title="`Pseudonym ${record.patient.id}`"
+                    >{{ shortId(record.patient.id) }}</span>
                 </h1>
-                <p
-                    class="mb-0 truncate text-sm text-fg-muted"
-                    :title="`Pseudonym ${record.patient.id}`"
-                >
-                    Kurzkennung <span class="font-mono font-bold text-fg">{{ shortId(record.patient.id) }}</span>
-                </p>
+                <MPatientRecordSummary :record="record" />
+                <DPseudonymDisclosure :pseudonym="record.patient.id" />
             </div>
-            <VCButton
-                v-if="canCopyLink"
-                size="sm"
-                color="neutral"
-                variant="ghost"
-                aria-label="Link zu diesem Patienten kopieren"
-                title="Link zu diesem Patienten kopieren"
-                @click="copyLink"
-            >
-                <VCIcon name="fa6-solid:link" />
-            </VCButton>
-            <DSimilarityEntryButton
-                :api="similarity"
-                use-case="MTB"
-                :to="`/mtb/similarity/${encodeURIComponent(record.patient.id)}`"
-                :return-to="recordReturnTo"
-                :managing-site="record.patient.managingSite"
-            />
-            <VCButton
-                :as="NuxtLink"
-                :to="backLink"
-                size="sm"
-                color="neutral"
-                variant="soft"
-                class="ms-auto"
-            >
-                <VCIcon name="fa6-solid:arrow-left" />
-                {{ backLabel }}
-            </VCButton>
-        </header>
+            <div class="flex basis-full flex-wrap items-center gap-2 sm:basis-auto sm:ms-auto">
+                <VCButton
+                    v-if="canCopyLink"
+                    size="sm"
+                    color="neutral"
+                    variant="ghost"
+                    aria-label="Link zu diesem Patienten kopieren"
+                    title="Link zu diesem Patienten kopieren"
+                    @click="copyLink"
+                >
+                    <VCIcon name="fa6-solid:link" />
+                </VCButton>
+                <DSimilarityEntryButton
+                    :api="similarity"
+                    use-case="MTB"
+                    :to="`/mtb/similarity/${encodeURIComponent(record.patient.id)}`"
+                    :return-to="recordReturnTo"
+                    :managing-site="record.patient.managingSite"
+                />
+                <VCButton
+                    :as="NuxtLink"
+                    :to="backLink"
+                    size="sm"
+                    color="neutral"
+                    variant="soft"
+                >
+                    <VCIcon name="fa6-solid:arrow-left" />
+                    {{ backLabel }}
+                </VCButton>
+            </div>
+        </div>
 
-        <div class="mb-3">
+        <nav
+            aria-label="Bereiche der Patientenakte"
+            class="mb-3 overflow-x-auto"
+        >
             <VCNavItems
                 :data="navItems"
                 variant="pills"
+                class="flex-nowrap whitespace-nowrap"
             />
-        </div>
+        </nav>
 
         <template v-if="record">
             <NuxtPage
@@ -204,5 +217,5 @@ export default defineComponent({
                 :record="record"
             />
         </template>
-    </div>
+    </main>
 </template>

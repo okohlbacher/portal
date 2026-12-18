@@ -1,5 +1,5 @@
 <script lang="ts">
-import { DFact } from '@dnpm-dip/vue';
+import { DFact, formatDate } from '@dnpm-dip/vue';
 import { VCEmptyState } from '@vuecs/elements';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
@@ -51,6 +51,7 @@ export default defineNuxtComponent({
         },
     },
     methods: {
+        formatDate,
         submissionTypeLabel(value: string) {
             return SUBMISSION_TYPE_LABELS[value] || value;
         },
@@ -68,9 +69,9 @@ export default defineNuxtComponent({
 </script>
 <template>
     <template v-if="record.metadata">
-        <h5 class="section-label mb-2">
+        <h2 class="section-label mb-2">
             Meldung
-        </h5>
+        </h2>
         <div class="entity-card mb-4">
             <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <DFact
@@ -96,9 +97,9 @@ export default defineNuxtComponent({
         </div>
 
         <template v-if="record.metadata.modelProjectConsent">
-            <h5 class="section-label mb-2">
+            <h2 class="section-label mb-2">
                 Modellvorhaben-Einwilligung
-            </h5>
+            </h2>
             <div class="entity-card mb-4">
                 <div class="mb-3 flex flex-wrap items-center gap-x-8 gap-y-2">
                     <DFact
@@ -112,13 +113,13 @@ export default defineNuxtComponent({
                         label="Datum"
                         icon="fa6-solid:calendar-day"
                     >
-                        {{ record.metadata.modelProjectConsent.date }}
+                        {{ formatDate(record.metadata.modelProjectConsent.date) }}
                     </DFact>
                 </div>
 
-                <h6 class="section-label mb-2">
+                <h3 class="section-label mb-2">
                     Regelungen
-                </h6>
+                </h3>
                 <div class="flex flex-col gap-2">
                     <template
                         v-for="(provision, provisionKey) in record.metadata.modelProjectConsent.provisions"
@@ -130,7 +131,7 @@ export default defineNuxtComponent({
                                     {{ purposeLabel(provision.purpose) }}
                                 </div>
                                 <div class="text-xs text-fg-muted">
-                                    {{ provision.date }}
+                                    {{ formatDate(provision.date) }}
                                 </div>
                             </div>
                             <span
@@ -160,9 +161,9 @@ export default defineNuxtComponent({
             v-if="(record.metadata.researchConsents && record.metadata.researchConsents.length > 0)
                 || record.metadata.reasonResearchConsentMissing"
         >
-            <h5 class="section-label mb-2">
+            <h2 class="section-label mb-2">
                 Forschungs-Einwilligungen
-            </h5>
+            </h2>
             <div class="entity-card mb-4">
                 <div v-if="record.metadata.researchConsents && record.metadata.researchConsents.length > 0">
                     <VCIcon name="fa6-solid:file-signature" />

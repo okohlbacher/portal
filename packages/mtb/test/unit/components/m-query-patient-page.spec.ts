@@ -8,6 +8,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { Suspense, defineComponent, h } from 'vue';
 import { fakeResponse } from '@dnpm-dip/http-kit/testing';
 import PatientPage from '../../../src/runtime/pages/query/[id]/patients/[patientId].vue';
+import { shortId } from '@dnpm-dip/kit';
 import { mountModuleComponent } from '../../utils';
 import config from '@similarity-fixtures/mtb-config.json';
 
@@ -59,5 +60,29 @@ describe('MQueryPatientPage', () => {
         await flushPromises();
 
         expect(wrapper.text()).not.toContain('Ähnliche Patienten');
+    });
+
+    it('names the patient by short code in a main landmark and discloses the pseudonym on request', async () => {
+        const { wrapper } = mountEntry(undefined);
+
+        await flushPromises();
+
+        const main = wrapper.get('main');
+        const heading = main.get('h1');
+
+        expect(heading.text()).toBe(`Patient ${shortId('MTB-Q1')}`);
+        expect(heading.get('span').attributes('title')).toBe('Pseudonym MTB-Q1');
+        expect(wrapper.find('header').exists()).toBe(false);
+
+        const toggle = main.findAll('button').find((button) => button.text() === 'Pseudonym anzeigen')!;
+        const region = main.get(`#${toggle.attributes('aria-controls')}`);
+
+        expect(toggle.attributes('aria-expanded')).toBe('false');
+        expect((region.element as HTMLElement).style.display).toBe('none');
+        await toggle.trigger('click');
+        expect(toggle.attributes('aria-expanded')).toBe('true');
+        expect((region.element as HTMLElement).style.display).toBe('');
+        expect(region.get('code').text()).toBe('MTB-Q1');
+        expect(main.text()).toContain('kein NGS-Bericht · ; kein Beschluss');
     });
 });

@@ -34,6 +34,7 @@ export type SimilarityRowScope = {
 export type SimilarityOverviewScope = {
     overview : unknown,
     counts : Counts,
+    hitLabel? : string,
     variant : Exclude<SimilarityVariant, 'compare' | 'criterion'>
 };
 export type SimilarityWorkspaceSlots = {

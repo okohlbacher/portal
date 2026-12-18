@@ -53,6 +53,7 @@ async function setup(uc: string, value = 'PSN /#A', handlers: FakeHandlerMap = {
         hasPermission: allowed,
     }, {
         [`POST /${uc}/queries`]: () => session,
+        [`GET /${uc}/queries/directory`]: () => session,
         [`POST /${uc}/queries/directory/patient-directory:lookup`]: () => ({ entries: [patient(value.trim())], size: 1 }),
         ...handlers,
     }, {
@@ -127,7 +128,7 @@ describe.each(['mtb', 'rd'])('patient link for %s', (uc) => {
         } = await setup(uc, value);
 
         await flushPromises();
-        expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym im Suchmodul dieses Standorts.');
+        expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym oder dieser Kurzkennung im Suchmodul dieses Standorts.');
         expect(wrapper.get('a').attributes('href')).toBe(`/${uc}/patients`);
         expect(client.requests).toHaveLength(0);
         expect(replace).not.toHaveBeenCalled();
@@ -152,10 +153,45 @@ describe.each(['mtb', 'rd'])('patient link for %s', (uc) => {
         });
 
         await flushPromises();
-        expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym im Suchmodul dieses Standorts.');
+        expect(wrapper.text()).toContain('Kein Patient mit diesem Pseudonym oder dieser Kurzkennung im Suchmodul dieses Standorts.');
         expect(replace).not.toHaveBeenCalled();
         expect(client.requests.some((request) => request.url.includes('patient-record'))).toBe(false);
         expect(wrapper.text()).not.toContain('unknown');
+    });
+
+    it('falls back to a short-code lookup when no pseudonym matches exactly', async () => {
+        const { client, replace } = await setup(uc, '3g8rq5', {
+            [`POST /${uc}/queries/directory/patient-directory:lookup`]: ({ body }: { body: { exact?: boolean } }) => (body.exact ?
+                { entries: [], size: 0 } :
+                { entries: [patient('10554fcf-full')], size: 1 }),
+        });
+
+        await flushPromises();
+        expect(client.requests.filter((request) => request.url.includes(':lookup')).map((request) => request.body)).toEqual([{ id: '3g8rq5', exact: true }, { id: '3g8rq5' }]);
+        expect(replace).toHaveBeenCalledExactlyOnceWith(`/${uc}/query/directory/patients/10554fcf-full?from=${encodeURIComponent(`/${uc}/patients`)}`);
+    });
+
+    it('lets the user choose when a short code is shared', async () => {
+        const { wrapper, replace } = await setup(uc, 'ABCDEF', {
+            [`POST /${uc}/queries/directory/patient-directory:lookup`]: ({ body }: { body: { exact?: boolean } }) => (body.exact ?
+                { entries: [], size: 0 } :
+                { entries: [patient('first-psn'), patient('second-psn')], size: 2 }),
+        });
+
+        await flushPromises();
+        expect(replace).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('Die Kurzkennung ist mehrfach vergeben.');
+        expect(wrapper.findAll('li a').map((link) => link.attributes('href'))).toEqual([
+            `/${uc}/query/directory/patients/first-psn?from=${encodeURIComponent(`/${uc}/patients`)}`,
+            `/${uc}/query/directory/patients/second-psn?from=${encodeURIComponent(`/${uc}/patients`)}`,
+        ]);
+    });
+
+    it('does not try a short-code lookup for values that cannot be codes', async () => {
+        const { client } = await setup(uc, 'ABCDEU', { [`POST /${uc}/queries/directory/patient-directory:lookup`]: () => ({ entries: [], size: 0 }) });
+
+        await flushPromises();
+        expect(client.requests.filter((request) => request.url.includes(':lookup'))).toHaveLength(1);
     });
 
     it.each(['miss', 'error', 'denied'])('stops tracking its directory session after leaving a %s', async (state) => {

@@ -10,6 +10,8 @@ const props = defineProps<{
     row : Row,
     modality? : string | null,
     variant? : 'full' | 'compare',
+    /** Name of the criterion, for row headers in the comparison table. */
+    label? : string,
 }>();
 const registry = injectSimilarityRegistry();
 const renderer = computed(() => registry.renderers.find(props.descriptor.id, props.descriptor.version, props.modality ?? null));
@@ -47,5 +49,6 @@ const renderer = computed(() => registry.renderers.find(props.descriptor.id, pro
         v-else
         :explanation="explanation"
         :variant="variant"
+        :label="label"
     />
 </template>

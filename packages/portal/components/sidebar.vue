@@ -6,8 +6,8 @@ import { VCNavItems } from '@vuecs/navigation';
 import { VCCountdown } from '@vuecs/countdown';
 import { VCIcon } from '@vuecs/icon';
 import { StoreAuthStatus, injectStore } from '@authup/client-web-kit';
-import { defineNuxtComponent } from '#app';
-import { LayoutTopNavigationRegistryId, injectNavigation } from '../core';
+import { defineNuxtComponent, useRoute } from '#app';
+import { LayoutTopNavigationRegistryId, injectNavigation, resolveSidebarPath } from '../core';
 
 export default defineNuxtComponent({
     components: {
@@ -29,6 +29,9 @@ export default defineNuxtComponent({
             return tokenExpireDate.value.getTime() - Date.now();
         });
 
+        const route = useRoute();
+        const sidePath = computed(() => resolveSidebarPath(route.path, route.query.from));
+
         const navigation = injectNavigation();
         const sideItems = (ctx: NavigationResolverContext) => {
             const activeTopName = ctx.registry(LayoutTopNavigationRegistryId)
@@ -47,6 +50,7 @@ export default defineNuxtComponent({
             tokenExpiresIn,
             sideItems,
             sideItemsWatch,
+            sidePath,
         };
     },
 });
@@ -58,6 +62,7 @@ export default defineNuxtComponent({
                 class="sidebar-menu flex flex-col list-none"
                 :data="sideItems"
                 :watch="sideItemsWatch"
+                :path="sidePath"
                 variant="pills"
                 orientation="vertical"
             />
@@ -73,10 +78,11 @@ export default defineNuxtComponent({
                                 <VCIcon
                                     name="fa6-solid:clock"
                                     class="pr-1"
+                                    aria-hidden="true"
                                 /> Die Sitzung erneuert sich in
-                                <span class="text-success-600 dark:text-success-400">
-                                    {{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)
-                                </span>.
+                                <span
+                                    class="text-success-800 dark:text-success-400"
+                                >{{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)</span>.
                             </template>
                         </VCCountdown>
                     </span>

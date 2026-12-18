@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { extend } from '@vuecs/core';
-import { similarityFocus } from './utils';
+import { indexGapText, similarityFocus } from './utils';
 import type { MetricDescriptor, ParameterSpec } from '@dnpm-dip/http-kit';
 import { jsonEqual as similarityJsonEqual } from '@dnpm-dip/kit';
 import {
@@ -21,8 +21,10 @@ const props = defineProps<{
     parameters : Record<string, unknown>,
     preset? : Record<string, unknown>,
     filters? : ParameterSpec[],
-    queryAssessable? : Record<string, boolean>
+    queryAssessable? : Record<string, boolean>,
+    useCase? : string
 }>();
+const gapText = computed(() => indexGapText(props.descriptor.modalities, props.queryAssessable, props.useCase));
 const prefix = useId();
 const opened = ref<Record<string, boolean>>({ filters: true, rest: true });
 const emit = defineEmits<{ 'update:parameter' : [id : string, value : unknown] }>();
@@ -86,8 +88,7 @@ const ParameterControl = defineComponent({
             v-if="!towers.length && descriptor.modalities.some(m => queryAssessable?.[m.id] === false)"
             class="text-xs text-fg-muted"
         >
-            Keine vergleichbaren Angaben beim Indexpatienten: {{ descriptor.modalities.filter(m => queryAssessable?.[m.id] === false)
-                .map(m => m.label).join(', ') }}
+            {{ gapText }}
         </p>
         <section
             v-if="filters?.some((f) => f.visibility !== 'HIDDEN')"
@@ -180,8 +181,7 @@ const ParameterControl = defineComponent({
                 v-if="descriptor.modalities.some(m => queryAssessable?.[m.id] === false)"
                 class="text-xs text-fg-muted"
             >
-                Keine vergleichbaren Angaben beim Indexpatienten: {{ descriptor.modalities.filter(m => queryAssessable?.[m.id] === false)
-                    .map(m => m.label).join(', ') }}
+                {{ gapText }}
             </p>
             <p
                 v-if="towers.length"

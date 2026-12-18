@@ -1,3 +1,4 @@
+import { shortId } from '@dnpm-dip/kit';
 import { config, enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import type { Comparison } from '../../../src/stores/similarity-workspace/types';
 /* eslint-disable vue/one-component-per-file */
@@ -61,7 +62,7 @@ describe('DSimilarityCompare', () => {
             if (fixture.descriptor.aggregation.kind === 'WEIGHTED_SUM' && (section.w ?? section.step ?? 0) === 0) {
                 expect(text).toContain('nicht gewichtet');
             } else if (!section.assessable) {
-                expect(text).toContain('nicht vergleichbar: Angaben fehlen bei einem der beiden Patienten');
+                expect(text).toContain('nicht vergleichbar: fehlende Angaben bei einem der beiden Patienten oder Kriterium nicht anwendbar');
             } else if (section.contribution !== null) {
                 expect(text).toContain(`Beitrag zur Reihenfolge ${section.contribution.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
             }
@@ -201,10 +202,12 @@ describe('DSimilarityCompare', () => {
 
             const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
 
-            expect(dialog.getAttribute('aria-label')).toBe('Patientenvergleich');
+            const code = shortId(comparisonFor(fixture).row.patientId);
+
+            expect(dialog.getAttribute('aria-label')).toBe(`Vergleich mit ${code}`);
             expect(dialog.contains(document.activeElement)).toBe(true);
             expect(document.activeElement?.tagName).toBe('H2');
-            expect(document.activeElement?.textContent?.trim()).toBe('Patientenvergleich');
+            expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Vergleich mit ${code}`);
             expect(trigger.getAttribute('aria-hidden')).toBe('true');
             dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
             await flushPromises();
@@ -413,8 +416,39 @@ describe('DSimilarityCompare', () => {
         expect(wrapper.text()).toContain('Vergleich wird geladen …');
         await wrapper.setProps({ comparison: ready });
         expect(wrapper.findAll('h3')[0].text()).toBe('Einstufung');
-        expect(wrapper.text()).toContain(`Rang ${ready.row.rank} · Rangwert`);
+        expect(wrapper.text()).toContain(`Rang ${ready.row.rank} · ${fixture.descriptor.aggregation.kind === 'WEIGHTED_SUM' ? 'Gewichteter Wert' : 'Ähnlichkeitswert'}`);
         wrapper.unmount();
+    });
+
+    it('should name both short codes in the title and open the candidate in a new tab', async () => {
+        const fixture = cases[0];
+        const comparison = comparisonFor(fixture);
+        const { wrapper } = mountComponent(DSimilarityCompare, {
+            descriptor: fixture.descriptor,
+            comparison,
+            patient: fixture.view.patient,
+            useCase: 'RD',
+            indexPatientId: 'index-pseudonym',
+        });
+
+        await flushPromises();
+
+        const index = shortId('index-pseudonym');
+        const candidate = shortId(comparison.row.patientId);
+        const title = wrapper.get('h2');
+
+        expect(title.text().replace(/\s+/g, ' ')).toContain(`Vergleich ${index}`);
+        expect(title.text()).toContain(candidate);
+        expect(title.get('[aria-hidden=true]').text()).toBe('↔');
+        expect(title.get('.sr-only').text()).toBe('mit');
+
+        const link = wrapper.findAll('a').find((node) => node.text().startsWith('Patient öffnen'))!;
+
+        expect(link.attributes('href')).toBe(`/rd/patients/${encodeURIComponent(comparison.row.patientId)}`);
+        expect(link.attributes('target')).toBe('_blank');
+        expect(link.attributes('rel')).toBe('noopener');
+        expect(link.text()).toContain(candidate);
+        expect(wrapper.text()).toContain('Übereinstimmung');
     });
 });
 

@@ -168,6 +168,9 @@ describe('DSimilarityIndexStrip', () => {
 
         expect(toggle.text()).toBe(`Alle ${fixture.view.queryFeatures.length} Merkmale anzeigen`);
         expect(toggle.attributes('aria-expanded')).toBe('false');
+        // Touch targets of at least 24 px on narrow screens (WCAG 2.5.8).
+        expect(toggle.classes()).toContain('max-sm:min-h-6');
+        expect(wrapper.findAll('button[aria-label]').every((chip) => chip.classes().includes('max-sm:min-h-6'))).toBe(true);
         await toggle.trigger('click');
         expect(toggle.text()).toBe('Weniger anzeigen');
         expect(toggle.attributes('aria-expanded')).toBe('true');

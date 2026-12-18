@@ -76,7 +76,7 @@ describe('DSimilarityComparisonItems', () => {
             }],
             extra: null,
         };
-        const { wrapper } = mountComponent(DSimilarityComparisonItems, { explanation });
+        const { wrapper } = mountComponent(DSimilarityComparisonItems, { explanation, label: 'Molekular' });
 
         await flushPromises();
 
@@ -84,12 +84,16 @@ describe('DSimilarityComparisonItems', () => {
         const pair = rows.find((row) => row.text().includes('Indexbefund'))!;
         const values = pair.findAll('[role=cell]');
 
-        expect(values.map((cell) => cell.text().replace(/\s+/g, ' '))).toEqual(['=', 'Indexbefund Indexdetail', 'Vergleichsbefund Vergleichsdetail', 'Gleicher Befund']);
-        expect(rows.find((row) => row.text().includes('Alter'))!.findAll('[role=cell]').map((cell) => cell.text().replace(/\s+/g, ' '))).toEqual(['20 (nicht gewertet)', '40 (nicht gewertet)']);
+        expect(pair.get('[role=rowheader]').text()).toBe('Molekular');
+        expect(pair.element.firstElementChild?.getAttribute('role')).toBe('rowheader');
+        expect(values.map((cell) => cell.text().replace(/\s+/g, ' '))).toEqual(['Indexbefund Indexdetail', 'Vergleichsbefund Vergleichsdetail', '= Gleicher Befund']);
+        expect(rows.find((row) => row.text().includes('Alter'))!.findAll('[role=cell]').map((cell) => cell.text().replace(/\s+/g, ' '))).toEqual(['20 (nicht gewertet)', '40 (nicht gewertet)', '']);
         expect(rows.find((row) => row.text().includes('Ein Hinweis'))!.findAll('[role=cell]')).toHaveLength(1);
 
         const oneSided = rows.find((row) => row.text().includes('Nur beim Indexpatienten'))!;
-        const cells = oneSided.findAll('[role=cell]');
+        const cells = [oneSided.get('[role=rowheader]'), ...oneSided.findAll('[role=cell]')];
+
+        expect(cells[0].text()).toBe('Molekular: ohne Gegenstück');
 
         expect(cells[1].text()).toContain('Nur Index');
         expect(cells[1].attributes('aria-colindex')).toBe('2');
@@ -102,5 +106,32 @@ describe('DSimilarityComparisonItems', () => {
         expect(cells[1].get('button').attributes('aria-expanded')).toBe('false');
         expect(cells[1].text()).not.toContain('Nur Index');
         expect(cells[2].text()).toContain('Nur Vergleich');
+    });
+
+    it('should give every fact row four cells and mark only identical values as the same', async () => {
+        const fact = (label : string, query : string | null, candidate : string | null) => ({
+            key: label,
+            label,
+            query: query === null ? null : { display: query, code: null },
+            candidate: candidate === null ? null : { display: candidate, code: null },
+            score: null,
+            used: true,
+            inRow: false,
+            group: 'Biomarker',
+        });
+        const explanation : Explanation = {
+            matches: [],
+            facts: [fact('TMB', 'Niedrig', 'Niedrig'), fact('MSI', 'stabil', 'instabil'), fact('HRD', null, null)],
+            notes: [],
+            extra: null,
+        };
+        const { wrapper } = mountComponent(DSimilarityComparisonItems, { explanation });
+
+        await flushPromises();
+
+        const rows = wrapper.findAll('[role=row]').filter((row) => row.find('[role=rowheader]').exists());
+
+        expect(rows.map((row) => row.findAll('[role=rowheader], [role=cell]').length)).toEqual([4, 4, 4]);
+        expect(rows.map((row) => row.findAll('[role=cell]').at(-1)!.text())).toEqual(['= gleich', '', '']);
     });
 });

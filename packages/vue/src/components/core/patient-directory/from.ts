@@ -15,3 +15,10 @@ export function getPatientDirectoryFrom(value: unknown, useCase: string, origin 
 
     return undefined;
 }
+
+/** A six-character short code (Crockford base32; O, I and L are read as 0, 1, 1). */
+export const PATIENT_SHORT_CODE = /^[0-9A-HJKMNP-TV-Z]{6}$/i;
+
+export function isPatientShortCode(value: string): boolean {
+    return PATIENT_SHORT_CODE.test(value.trim());
+}

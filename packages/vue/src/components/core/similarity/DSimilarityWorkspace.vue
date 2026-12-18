@@ -242,6 +242,10 @@ const measureTexts : Record<string, string> = {
         'weniger als bei Jaccard.',
     GOWER: 'Kriterien, zu denen einem der beiden Patienten Angaben fehlen, zählen nicht mit; spärlich dokumentierte Fälle rücken nach oben.',
     EUCLIDEAN: 'je Kriterium wie Standard, aber ein stark abweichendes Kriterium senkt den Gesamtwert deutlicher.',
+    CHAMFER: 'Verfahren aus PM4Onco: jedes Merkmal zählt mit seiner besten Entsprechung beim anderen Patienten, gemittelt in beide ' +
+        'Richtungen; Kriterien ohne Angaben zählen wie bei Gower nicht mit.',
+    SNF: 'Netzwerkfusion aus PM4Onco: die Kriterien bilden je ein Ähnlichkeitsnetz über den Indexpatienten und die bestbewerteten ' +
+        'Fälle; die fusionierten Netze bestimmen die Reihenfolge. Der Gesamtwert ist relativ zum ähnlichsten Fall dieser Suche.',
 };
 const measure = computed(() => {
     const spec = store.descriptor?.parameters.find((p) => p.id === 'measure' && p.kind === 'ENUM' && p.visibility !== 'HIDDEN');

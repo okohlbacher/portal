@@ -32,7 +32,7 @@ export default defineNuxtComponent({
 </script>
 
 <template>
-    <VCToastProvider>
+    <VCToastProvider label="Benachrichtigung">
         <div class="auth-layout">
             <section class="auth-layout-hero">
                 <AuroraBackground
@@ -43,7 +43,7 @@ export default defineNuxtComponent({
                 <button
                     type="button"
                     class="auth-layout-mode"
-                    :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+                    :aria-label="isDark ? 'Hellmodus einschalten' : 'Dunkelmodus einschalten'"
                     :aria-pressed="isDark ? 'true' : 'false'"
                     @click.prevent="toggleColorMode"
                 >
@@ -56,7 +56,10 @@ export default defineNuxtComponent({
             </section>
 
             <PageFooter />
-            <VCToaster position="top-center" />
+            <VCToaster
+                position="top-center"
+                label="Benachrichtigungen ({hotkey})"
+            />
         </div>
     </VCToastProvider>
 </template>

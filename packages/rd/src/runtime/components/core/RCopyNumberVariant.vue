@@ -28,10 +28,10 @@ export default defineComponent({
             class="flex grow items-center flex-row"
         >
             <div>
-                <strong>Chromosme</strong>
+                <strong>Chromosom</strong>
             </div>
             <div class="ms-1">
-                <small>{{ entity.chromosome.display || entity.chromosome.code }}</small>
+                <small>{{ typeof entity.chromosome === 'string' ? entity.chromosome : entity.chromosome.display || entity.chromosome.code }}</small>
             </div>
         </div>
         <div
@@ -39,7 +39,7 @@ export default defineComponent({
             class="flex grow items-center flex-row"
         >
             <div>
-                <strong>Start Position</strong>
+                <strong>Startposition</strong>
             </div>
             <div class="ms-1">
                 <small>{{ entity.startPosition }}</small>
@@ -50,7 +50,7 @@ export default defineComponent({
             class="flex grow items-center flex-row"
         >
             <div>
-                <strong>End Position</strong>
+                <strong>Endposition</strong>
             </div>
             <div class="ms-1">
                 <small>{{ entity.endPosition }}</small>

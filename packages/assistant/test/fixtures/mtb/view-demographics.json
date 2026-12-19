@@ -1,0 +1,83 @@
+{
+  "request": {"method": "GET", "path": "/api/mtb/queries/b3b641dd-e45c-4293-af16-767625293cdf/demographics"},
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 1347,
+    "bytesGzipOnWire": 410,
+    "body": {
+      "patientCount": 432,
+      "genderDistribution": {
+        "total": 432,
+        "elements": [
+          {
+            "key": {"code": "female", "display": "Weiblich", "system": "Gender"},
+            "value": {"count": 263, "percent": 60.879629629629626}
+          },
+          {
+            "key": {"code": "male", "display": "Männlich", "system": "Gender"},
+            "value": {"count": 169, "percent": 39.120370370370374}
+          }
+        ]
+      },
+      "ageDistribution": {
+        "total": 432,
+        "elements": [
+          {
+            "key": {"min": 35, "max": 40},
+            "value": {"count": 33, "percent": 7.638888888888889}
+          },
+          {
+            "key": {"min": 40, "max": 45},
+            "value": {"count": 50, "percent": 11.574074074074074}
+          },
+          {
+            "key": {"min": 45, "max": 50},
+            "value": {"count": 41, "percent": 9.49074074074074}
+          },
+          {
+            "key": {"min": 50, "max": 55},
+            "value": {"count": 35, "percent": 8.101851851851851}
+          },
+          {
+            "key": {"min": 55, "max": 60},
+            "value": {"count": 42, "percent": 9.722222222222223}
+          },
+          {
+            "key": {"min": 60, "max": 65},
+            "value": {"count": 42, "percent": 9.722222222222223}
+          },
+          {
+            "key": {"min": 65, "max": 70},
+            "value": {"count": 43, "percent": 9.953703703703704}
+          },
+          {
+            "key": {"min": 70, "max": 75},
+            "value": {"count": 37, "percent": 8.564814814814815}
+          },
+          {
+            "key": {"min": 75, "max": 80},
+            "value": {"count": 47, "percent": 10.87962962962963}
+          },
+          {
+            "key": {"min": 80, "max": 85},
+            "value": {"count": 44, "percent": 10.185185185185185}
+          },
+          {
+            "key": {"min": 85, "max": 90},
+            "value": {"count": 18, "percent": 4.166666666666666}
+          }
+        ]
+      },
+      "siteDistribution": {
+        "total": 432,
+        "elements": [
+          {
+            "key": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+            "value": {"count": 432, "percent": 100}
+          }
+        ]
+      }
+    }
+  },
+  "note": "Demographics of query (b). patientCount = number of matching patients after filters. ageDistribution keys are 5-year bins {min,max}; percent is 0..100."
+}

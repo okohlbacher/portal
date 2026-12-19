@@ -1,0 +1,29 @@
+{
+  "uri": "urn:oid:2.16.840.1.113883.6.43.1",
+  "name": "ICD-O-3",
+  "title": "Internationale Klassifikation der Krankheiten für die Onkologie",
+  "date": "2020-11-27T00:00:00",
+  "version": "Zweite Revision",
+  "properties": [{"name": "kind", "type": "enum", "description": "Kind of ICD class", "valueSet": ["block", "category", "chapter"]}],
+  "concepts": [
+    {"code": "M", "display": "Morphologie", "version": "Zweite Revision", "properties": {"kind": ["chapter"]}, "children": ["800-800", "801-804", "814-838", "872-879", "938-948"]},
+    {"code": "800-800", "display": "Neoplasien o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["block"]}, "parent": "M", "children": ["8000/3"]},
+    {"code": "8000/3", "display": "Maligne Neoplasie", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "800-800"},
+    {"code": "801-804", "display": "Epitheliale Neoplasien o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["block"]}, "parent": "M", "children": ["8010/3", "8041/3"]},
+    {"code": "8010/3", "display": "Karzinom o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "801-804"},
+    {"code": "8041/3", "display": "Kleinzelliges Karzinom o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "801-804"},
+    {"code": "814-838", "display": "Adenome und Adenokarzinome", "version": "Zweite Revision", "properties": {"kind": ["block"]}, "parent": "M", "children": ["8140/3", "8140/6", "8250/2", "8253/3", "8312/3"]},
+    {"code": "8140/3", "display": "Adenokarzinom o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "814-838"},
+    {"code": "8140/6", "display": "Adenokarzinom-Metastase o.n.A.", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "814-838"},
+    {"code": "8250/2", "display": "Nichtmuzinöses Adenocarcinoma in situ der Lunge [C34.-]", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "814-838"},
+    {"code": "8253/3", "display": "Muzinöses Adenokarzinom der Lunge [C34.-]", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "814-838"},
+    {"code": "8312/3", "display": "Nierenzellkarzinom o.n.A. [C64.9]", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "814-838"},
+    {"code": "872-879", "display": "Nävi und Melanome", "version": "Zweite Revision", "properties": {"kind": ["block"]}, "parent": "M", "children": ["8720/2", "8720/3"]},
+    {"code": "8720/2", "display": "Melanoma in situ", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "872-879"},
+    {"code": "8720/3", "display": "Malignes Melanom o.n.A.  (Exkl.: Juveniles Melanom [8770/0] )", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "872-879"},
+    {"code": "938-948", "display": "Neoplasien der Glia", "version": "Zweite Revision", "properties": {"kind": ["block"]}, "parent": "M", "children": ["9440/3", "9445/3"]},
+    {"code": "9440/3", "display": "Glioblastom o.n.A. [C71.-]", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "938-948"},
+    {"code": "9445/3", "display": "Glioblastom, IDH-mutiert [C71.-]", "version": "Zweite Revision", "properties": {"kind": ["category"]}, "parent": "938-948"}
+  ],
+  "_links": {"self": "/coding/codesystems?uri=urn:oid:2.16.840.1.113883.6.43.1&version=Zweite Revision", "collection": "/coding/codesystems", "valueset": "/coding/valuesets?uri=urn:oid:2.16.840.1.113883.6.43.1&version=Zweite Revision"}
+}

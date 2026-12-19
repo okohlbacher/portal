@@ -1,0 +1,52 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "tumorEntities": [
+          {"code": "C34", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm"}
+        ]
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2090,
+    "bytesGzipOnWire": 664,
+    "body": {
+      "id": "f6e40c5e-4073-4f1f-a88d-67e1253d8782",
+      "submittedAt": "2026-12-18T17:45:55.409999",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "tumorEntities": [
+          {"code": "C34", "display": "Bösartige Neubildung der Bronchien und der Lunge", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm", "version": "2026"}
+        ]
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.410010Z",
+      "_links": {"diagnosis-filter": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/filters/diagnosis", "patient-filter": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/filters/patient", "tumor-diagnostics": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/tumor-diagnostics", "therapy-filter": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/filters/therapy", "kaplan-meier-stats": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/survival-statistics[?type={type}&grouping={grouping}]", "patient-matches": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/patient-matches", "gene-alterations": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/gene-alterations", "medication": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/medication", "altered-gene-distributions": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/altered-gene-distributions", "therapy-responses": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/therapy-responses", "kaplan-meier-config": "/mtb/kaplan-meier/config", "self": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782", "recommendation-filter": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/filters/therapy-recommendation", "coarse-therapy-responses": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/coarse-therapy-responses", "demographics": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782/demographics"},
+      "_operations": {
+        "update": {
+          "method": "PUT",
+          "href": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782",
+          "formats": {}
+        },
+        "delete": {
+          "method": "DELETE",
+          "href": "/mtb/queries/f6e40c5e-4073-4f1f-a88d-67e1253d8782",
+          "formats": {}
+        }
+      }
+    }
+  },
+  "note": "(a) Diagnosis only. C34 is expanded server-side to its ICD-10-GM descendants (all C34 patients in the demo are coded C34.9). The echoed criteria are the completed input (display/version added), not the expansion. Observed demographics.patientCount = 1643."
+}

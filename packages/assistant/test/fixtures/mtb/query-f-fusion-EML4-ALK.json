@@ -1,0 +1,55 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:1316", "system": "https://www.genenames.org/"},
+              "alteration": {
+                "type": "Fusion",
+                "partner": {"code": "HGNC:427", "system": "https://www.genenames.org/"}
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2155,
+    "bytesGzipOnWire": 653,
+    "body": {
+      "id": "e33cfc6a-d568-4af2-8768-cc2ffdbcfb2f",
+      "submittedAt": "2026-12-18T17:45:55.509929",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:1316", "display": "EML4", "system": "https://www.genenames.org/"},
+              "alteration": {
+                "partner": {"code": "HGNC:427", "display": "ALK", "system": "https://www.genenames.org/"},
+                "type": "Fusion"
+              }
+            }
+          ]
+        }
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.509940Z"
+    }
+  },
+  "note": "(f) Fusion criterion (DNA and RNA fusions both count). Direction-independent: gene ALK with partner EML4 gave the same 38 patients. Any ALK fusion: 43. Observed demographics.patientCount = 38."
+}

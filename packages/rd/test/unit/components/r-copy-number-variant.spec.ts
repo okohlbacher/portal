@@ -33,14 +33,14 @@ describe('RCopyNumberVariant', () => {
     it('should render the inherited variant fields', () => {
         const { wrapper, labels } = mountCopyNumberVariant();
 
-        expect(labels[0]).toBe('Gene');
+        expect(labels[0]).toBe('Gen');
         expect(wrapper.text()).toContain('BRCA1');
     });
 
     it('should render both positions in their own labelled sections', () => {
         const { labels, values } = mountCopyNumberVariant();
 
-        expect(labels).toEqual(['Gene', 'Chromosme', 'Start Position', 'End Position']);
+        expect(labels).toEqual(['Gen', 'Chromosom', 'Startposition', 'Endposition']);
         expect(values).toEqual(['Chromosome 17', '41276044', '41277500']);
     });
 

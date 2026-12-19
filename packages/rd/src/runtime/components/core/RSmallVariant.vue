@@ -19,6 +19,12 @@ export default defineComponent({
             required: true,
         },
     },
+    setup() {
+        // The backend sends the chromosome as a plain string ("chr15"), the type declares a coding.
+        const chromosomeText = (value: SmallVariant['chromosome'] | string) => (typeof value === 'string' ? value : value.display || value.code);
+
+        return { chromosomeText };
+    },
 });
 </script>
 <template>
@@ -28,10 +34,10 @@ export default defineComponent({
             class="flex grow items-center flex-row"
         >
             <div>
-                <strong>Chromosme</strong>
+                <strong>Chromosom</strong>
             </div>
             <div class="ms-1">
-                <small>{{ entity.chromosome.display || entity.chromosome.code }}</small>
+                <small>{{ chromosomeText(entity.chromosome) }}</small>
             </div>
         </div>
         <div
@@ -45,6 +51,10 @@ export default defineComponent({
                 <template v-if="entity.startPosition">
                     <small>{{ entity.startPosition }}</small>
                 </template>
+                <span
+                    v-if="entity.startPosition && entity.endPosition"
+                    aria-hidden="true"
+                >–</span>
                 <template v-if="entity.endPosition">
                     <small>{{ entity.endPosition }}</small>
                 </template>

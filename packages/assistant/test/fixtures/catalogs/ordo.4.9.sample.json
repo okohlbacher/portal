@@ -1,0 +1,31 @@
+{
+  "uri": "https://www.orpha.net",
+  "name": "ORDO",
+  "title": "Orphanet Rare Disease Ontology",
+  "date": "2026-06-26T16:35:49",
+  "version": "4.9",
+  "properties": [{"name": "SuperClasses", "type": "string", "description": "Super-classes of the ORDO concept/class"}, {"name": "AlternativeTerms", "type": "string", "description": "Alternative terms for the ORDO concept"}, {"name": "ICD-10-Codes", "type": "string", "description": "Corresponding ICD-10 codes of the ORDO concept"}, {"name": "ICD-11-Codes", "type": "string", "description": "Corresponding ICD-11 codes of the ORDO concept"}],
+  "concepts": [
+    {"code": "ORPHA:558", "display": "Marfan-Syndrom", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["Q87.4"], "ICD-11-Codes": ["LD28.01"], "AlternativeTerms": ["MFS"]}},
+    {"code": "ORPHA:284963", "display": "Marfan-Syndrom Typ 1", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:557494"], "ICD-10-Codes": ["Q87.4"], "ICD-11-Codes": ["LD28.01"], "AlternativeTerms": ["MFS1"]}},
+    {"code": "ORPHA:284973", "display": "Marfan-Syndrom Typ 2", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:557494"], "ICD-10-Codes": ["Q87.4"], "ICD-11-Codes": ["LD28.01"], "AlternativeTerms": ["MFS2"]}},
+    {"code": "ORPHA:284979", "display": "Marfan-Syndrom, neonatales", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["Q87.4"], "ICD-11-Codes": ["LD28.0Y"], "AlternativeTerms": ["Neonatales MFS"]}},
+    {"code": "ORPHA:2463", "display": "Marfanoider Habitus mit Intelligenzminderung", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377789", "ORPHA:557493"], "ICD-10-Codes": ["Q87.8"], "ICD-11-Codes": ["LD2F.1Y"], "AlternativeTerms": ["Fragoso-Cantú-Syndrom"]}},
+    {"code": "ORPHA:2464", "display": "Marfanoides-Syndrom vom Typ de Silva", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377789", "ORPHA:557493"], "ICD-10-Codes": ["Q87.4"], "ICD-11-Codes": []}},
+    {"code": "ORPHA:284993", "display": "Marfan and Marfan-verwandte Krankheiten", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:182222", "ORPHA:557492", "ORPHA:619249"], "ICD-10-Codes": [], "ICD-11-Codes": []}},
+    {"code": "ORPHA:182222", "display": "Seltene systemische Krankheit", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:557492", "ORPHA:98023"], "ICD-10-Codes": [], "ICD-11-Codes": []}, "children": ["ORPHA:284993", "ORPHA:98249"]},
+    {"code": "ORPHA:586", "display": "Zystische Fibrose", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["E84", "E84.0", "E84.1", "E84.8"], "ICD-11-Codes": ["CA25"], "AlternativeTerms": ["CF", "Mukoviszidose"]}},
+    {"code": "ORPHA:98249", "display": "Ehlers-Danlos-Syndrom", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:228215", "ORPHA:557492", "ORPHA:619249", "ORPHA:139027", "ORPHA:182222", "ORPHA:139030"], "ICD-10-Codes": ["Q79.6"], "ICD-11-Codes": ["LD28.1"]}},
+    {"code": "ORPHA:70573", "display": "Bronchialkarzinom, kleinzelliges", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["C34.9"], "ICD-11-Codes": ["2C25.1"], "AlternativeTerms": ["Lungenkrebs, kleinzelliger", "SCLC"]}},
+    {"code": "ORPHA:360", "display": "Glioblastom", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["C71.9"], "ICD-11-Codes": ["2A00.00"], "AlternativeTerms": ["GBM", "Glioblastoma multiforme"]}},
+    {"code": "ORPHA:217071", "display": "Nierenzellkarzinom", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:506213", "ORPHA:557492", "ORPHA:93619"], "ICD-10-Codes": [], "ICD-11-Codes": ["2C90.0"], "AlternativeTerms": ["RCC"]}},
+    {"code": "ORPHA:68367", "display": "Seltene angeborene Stoffwechselstörung", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:557492", "ORPHA:98053"], "ICD-10-Codes": [], "ICD-11-Codes": [], "AlternativeTerms": ["Seltene Stoffwechselkrankheit"]}},
+    {"code": "ORPHA:98006", "display": "Neurologische Krankheit, seltene", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:557492"], "ICD-10-Codes": [], "ICD-11-Codes": []}},
+    {"code": "ORPHA:115", "display": "Arachnodaktylie, kongenitale kontrakturale", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377789", "ORPHA:557493"], "ICD-10-Codes": ["Q68.8"], "ICD-11-Codes": ["LD28.00"], "AlternativeTerms": ["Arthrogrypose, distale, Typ 9", "Beals-Hecht-Syndrom", "Beals-Syndrom", "CCA-Syndrom"]}},
+    {"code": "ORPHA:10", "display": "48,XXYY-Syndrom", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377789", "ORPHA:557493"], "ICD-10-Codes": ["Q98.8"], "ICD-11-Codes": ["LD50.3Y"]}},
+    {"code": "ORPHA:488201", "display": "NICHT SELTENE KRANKHEIT IN EUROPA: Lungenkrebs, nicht-kleinzelliger", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:C048"], "ICD-10-Codes": [], "ICD-11-Codes": [], "AlternativeTerms": ["NICHT SELTENE KRANKHEIT IN EUROPA: Bronchialkarzinom, nicht-kleinzelliges", "NICHT SELTENE KRANKHEIT IN EUROPA: NSCLC"]}},
+    {"code": "ORPHA:694963", "display": "Brustkrebs, inflammatorischer", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["C50.9"], "ICD-11-Codes": ["2C62"], "AlternativeTerms": ["IBC", "ICB", "Inflammatorisches Karzinom der Brust", "Karzinomatöse Mastitis"]}},
+    {"code": "ORPHA:319462", "display": "Vererbtes Krebsprädispositionssyndrom durch biallelische BRCA2-Genmutationen", "version": "4.9", "properties": {"SuperClasses": ["ORPHA:377788", "ORPHA:557493"], "ICD-10-Codes": ["D61.0"], "ICD-11-Codes": []}}
+  ],
+  "_links": {"self": "/coding/codesystems?uri=https://www.orpha.net&version=4.9", "collection": "/coding/codesystems", "valueset": "/coding/valuesets?uri=https://www.orpha.net&version=4.9"}
+}

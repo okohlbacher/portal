@@ -1,0 +1,32 @@
+{
+  "uri": "http://fhir.de/CodeSystem/bfarm/atc",
+  "name": "ATC",
+  "title": "ATC-Klassifikation",
+  "version": "2026",
+  "properties": [{"name": "kind", "type": "enum", "description": "Kind of entry", "valueSet": ["Group", "Substance"]}, {"name": "DDD", "type": "string", "description": "Defined Daily Dose"}],
+  "concepts": [
+    {"code": "L01EB", "display": "Epidermaler Wachstumsfaktor-Rezeptor (EGFR)-Tyrosinkinase-Inhibitoren", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01EB04"]},
+    {"code": "L01EB04", "display": "Osimertinib", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["80 mg O"]}, "parent": "L01EB"},
+    {"code": "L01FF", "display": "PD-1/PD-L1 (Programmed Cell Death-1-Rezeptor/Programmed Cell Death-Ligand-1)-Inhibitoren", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01FF01", "L01FF02"]},
+    {"code": "L01FF01", "display": "Nivolumab", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["17,1 mg P; 42,9 mg P s.c. "]}, "parent": "L01FF"},
+    {"code": "L01FF02", "display": "Pembrolizumab", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["9,5 mg P"]}, "parent": "L01FF"},
+    {"code": "L01XX", "display": "Andere antineoplastische Mittel", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01XX73"]},
+    {"code": "L01XX73", "display": "Sotorasib", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["0,96 g O "]}, "parent": "L01XX"},
+    {"code": "L01XA", "display": "Platin-haltige Verbindungen", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01XA01", "L01XA02"]},
+    {"code": "L01XA01", "display": "Cisplatin", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["6,75 mg P "]}, "parent": "L01XA"},
+    {"code": "L01XA02", "display": "Carboplatin", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["25 mg P "]}, "parent": "L01XA"},
+    {"code": "L01FD", "display": "HER2 (Humaner epidermaler Wachstumsfaktor-Rezeptor 2)-Inhibitoren", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01FD04"]},
+    {"code": "L01FD04", "display": "Trastuzumab deruxtecan", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["18 mg P"]}, "parent": "L01FD"},
+    {"code": "L01BC", "display": "Pyrimidin-Analoga", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01BC02"]},
+    {"code": "L01BC02", "display": "Fluorouracil", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["0,15 g O; 0,1 g P "]}, "parent": "L01BC"},
+    {"code": "D11AF", "display": "Warzen-, Hühneraugen- und Dellwarzenmittel", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["D11AF05"]},
+    {"code": "D11AF05", "display": "Fluorouracil", "version": "2026", "properties": {"kind": ["Substance"]}, "parent": "D11AF"},
+    {"code": "L01BA", "display": "Folsäure-Analoga", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L01BA01"]},
+    {"code": "L01BA01", "display": "Methotrexat", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["Standarddosis: 1 DE P "]}, "parent": "L01BA"},
+    {"code": "L04AX", "display": "Andere Immunsuppressiva", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["L04AX03"]},
+    {"code": "L04AX03", "display": "Methotrexat", "version": "2026", "properties": {"kind": ["Substance"], "DDD": ["2,5 mg O,P"]}, "parent": "L04AX"},
+    {"code": "A01AA", "display": "Mittel zur Kariesprophylaxe", "version": "2026", "properties": {"kind": ["Group"]}, "children": ["A01AA30"]},
+    {"code": "A01AA30", "display": "Kombinationen", "version": "2026", "properties": {"kind": ["Substance"]}, "parent": "A01AA"}
+  ],
+  "_links": {"self": "/coding/codesystems?uri=http://fhir.de/CodeSystem/bfarm/atc&version=2026", "collection": "/coding/codesystems", "valueset": "/coding/valuesets?uri=http://fhir.de/CodeSystem/bfarm/atc&version=2026"}
+}

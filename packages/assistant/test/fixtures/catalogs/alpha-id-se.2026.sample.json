@@ -1,0 +1,31 @@
+{
+  "uri": "https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE",
+  "name": "Alpha-ID-SE",
+  "title": "Alpha-ID-SE Verzeichnis",
+  "version": "2026",
+  "properties": [{"name": "validity", "type": "string", "description": "Gültigkeit (0 - nicht gültig, 1 - gültig)"}, {"name": "primary-code-1", "type": "string", "description": "Primärschlüsselnummer 1 (ggf. mit Kreuz)"}, {"name": "primary-code-2", "type": "string", "description": "Primärschlüsselnummer 2 (ggf. mit Kreuz)"}, {"name": "star-code", "type": "string", "description": "Sternschlüsselnummer (mit Stern)"}, {"name": "additional-code", "type": "string", "description": "Zusatzschlüsselnummer (mit Ausrufezeichen)"}, {"name": "orpha-code", "type": "string", "description": "Orpha-Kennnummer (zurzeit 1- bis maximal 6-stellig)"}],
+  "concepts": [
+    {"code": "I17812", "display": "Adenokarzinom der Lunge", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C34.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I18053", "display": "Brustkrebs", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C50.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I116690", "display": "NSCLC [Non small cell lung cancer]", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C34.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I22629", "display": "Kleinzelliges Bronchialkarzinom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C34.9"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:70573"]}},
+    {"code": "I22628", "display": "Bronchialkarzinom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C34.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I17813", "display": "Lungenkrebs", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C34.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I23451", "display": "Adenokarzinom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C80.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I18052", "display": "Mammakarzinom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C50.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I18288", "display": "Melanom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C43.9"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I32243", "display": "Arachnodaktylie", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["Q87.4"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I19094", "display": "Marfan-Syndrom", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["Q87.4"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:558"]}},
+    {"code": "I117486", "display": "MFS [Marfan-Syndrom]", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["Q87.4"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:558"]}},
+    {"code": "I18528", "display": "Mukoviszidose", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["E84.9"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:586"]}},
+    {"code": "I18534", "display": "CF [Fibrosis cystica]", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["E84.9"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:586"]}},
+    {"code": "I11111", "display": "Krampfanfall", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["R56.8"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I19229", "display": "Kleinwuchs", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["E34.3"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I23295", "display": "Darmkrebs", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["C26.0"], "primary-code-2": [], "validity": ["1"], "additional-code": []}},
+    {"code": "I109254", "display": "200 bis 499 T-Helferzellen pro Mikroliter Blut bei HIV-Krankheit", "version": "2026", "properties": {"star-code": [], "primary-code-1": [], "primary-code-2": [], "validity": ["1"], "additional-code": ["U61.2!"]}},
+    {"code": "I97837", "display": "Bakterien mit Multiresistenz gegen Antibiotika", "version": "2026", "properties": {"star-code": [], "primary-code-1": [], "primary-code-2": [], "validity": ["0"], "additional-code": ["U81!"]}},
+    {"code": "I21309", "display": "Typhus-Meningitis", "version": "2026", "properties": {"star-code": ["G01*"], "primary-code-1": ["A01.0+"], "primary-code-2": [], "validity": ["1"], "additional-code": [], "orpha-code": ["ORPHA:99745"]}},
+    {"code": "I97470", "display": "Diarrhoe, vermutlich infektiösen Ursprungs, mit Exsikkose", "version": "2026", "properties": {"star-code": [], "primary-code-1": ["A09.0"], "primary-code-2": ["E86"], "validity": ["1"], "additional-code": []}}
+  ],
+  "_links": {"self": "/coding/codesystems?uri=https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE&version=2026", "collection": "/coding/codesystems", "valueset": "/coding/valuesets?uri=https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE&version=2026"}
+}

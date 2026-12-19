@@ -177,6 +177,8 @@ backend commits that don't look breaking. Example: `rd-query-service` 4f43bf9c
 filter box rendered empty. The request side did not change: api-gateway still
 reads the `diagnosis[category]` query parameter.
 
+Similarity is the exception: its types are inferred from zod schemas, and the workspace store validates every response with them.
+
 ## `mountComponent` (`@dnpm-dip/vue/testing`)
 
 Mounts a Vue component with the full plugin chain a real page would see,

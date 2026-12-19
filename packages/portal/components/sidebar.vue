@@ -13,6 +13,7 @@ import {
     LayoutTopNavigationRegistryId,
     injectNavigation,
     isAdminPath,
+    resolveSidebarPath,
     useNavigationWatch,
 } from '../core';
 import PageRealmSwitcher from './realm-switcher.vue';
@@ -63,6 +64,7 @@ export default defineNuxtComponent({
         const sideItemsWatch = useNavigationWatch();
 
         const route = useRoute();
+        const sidePath = computed(() => resolveSidebarPath(route.path, route.query.from));
         const managesRealm = computed(() => !!realmManagement.value && isAdminPath(route.path));
 
         return {
@@ -71,6 +73,7 @@ export default defineNuxtComponent({
             tokenExpiresIn,
             sideItems,
             sideItemsWatch,
+            sidePath,
         };
     },
 });
@@ -84,6 +87,7 @@ export default defineNuxtComponent({
                     class="sidebar-menu flex flex-col list-none"
                     :data="sideItems"
                     :watch="sideItemsWatch"
+                    :path="sidePath"
                     variant="pills"
                     orientation="vertical"
                 />
@@ -97,7 +101,7 @@ export default defineNuxtComponent({
                                 name="fa6-solid:clock"
                                 class="pr-1"
                             /> Die Sitzung erneuert sich in
-                            <span class="text-success-600">{{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)</span>.
+                            <span class="text-success-800 dark:text-success-400">{{ props.minutes }} Minute(n), {{ props.seconds }} Sekunde(n)</span>.
                         </template>
                     </VCCountdown>
                 </div>

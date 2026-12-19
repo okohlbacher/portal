@@ -1,0 +1,49 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:6407"},
+              "alteration": {"type": "SNV", "proteinChange": "p.G12C"}
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2097,
+    "bytesGzipOnWire": 658,
+    "body": {
+      "id": "34cf7e00-a337-413e-a76f-f96e797644f0",
+      "submittedAt": "2026-12-18T17:45:55.456375",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:6407", "display": "KRAS", "system": "https://www.genenames.org/"},
+              "alteration": {"proteinChange": "p.Gly12Cys", "type": "SNV"}
+            }
+          ]
+        }
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.456387Z"
+    }
+  },
+  "note": "(c) One-letter protein change is accepted and normalised to three-letter (echo shows p.Gly12Cys). 'p.Gly12Cys' and 'G12C' give the same patient count. Matching is a case-insensitive substring test, so 'p.G12' matches every KRAS G12 variant (1243 patients). Lower-case one-letter input 'p.g12c' is NOT normalised and matched nothing (404). Observed demographics.patientCount = 253."
+}

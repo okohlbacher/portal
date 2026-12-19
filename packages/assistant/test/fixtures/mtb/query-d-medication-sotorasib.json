@@ -1,0 +1,49 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "medication": {
+          "items": [
+            {"code": "L01XX73", "system": "http://fhir.de/CodeSystem/bfarm/atc"}
+          ],
+          "usage": [
+            {"code": "recommended"}
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2157,
+    "bytesGzipOnWire": 658,
+    "body": {
+      "id": "70c30dc1-73fc-4aa8-8522-735386f90c25",
+      "submittedAt": "2026-12-18T17:45:55.470332",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "medication": {
+          "items": [
+            {"code": "L01XX73", "display": "Sotorasib", "system": "http://fhir.de/CodeSystem/bfarm/atc", "version": "2026"}
+          ],
+          "usage": [
+            {"code": "recommended", "display": "Empfohlen", "system": "dnpm-dip/mtb/query/medication-usage"}
+          ]
+        }
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.470341Z"
+    }
+  },
+  "note": "(d) Medication criterion. Without 'usage' a patient matches if the drug was recommended OR used; usage 'used' returned 404 in the demo because the demo data contain no systemic therapies with medication. Without a 'system' containing 'atc' the coding is treated as unregistered medication (system 'undefined') and is matched by its display text only. Observed demographics.patientCount = 253."
+}

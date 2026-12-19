@@ -1,0 +1,70 @@
+{
+  "request": {"method": "GET", "path": "/api/mtb/queries/b3b641dd-e45c-4293-af16-767625293cdf/survival-statistics"},
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 38099,
+    "bytesGzipOnWire": 5625,
+    "body": {
+      "survivalType": {"code": "os", "display": "Overall Survival", "system": "dnpm-dip/kaplan-meier-analysis/survival-type"},
+      "grouping": {"code": "treatment-obtained", "display": "Therapie erhalten: ja/nein", "system": "dnpm-dip/kaplan-meier-analysis/grouping"},
+      "timeUnit": "Days",
+      "data": [
+        {
+          "key": "Keine Therapie erhalten (mit Empfehlungen)",
+          "value": {
+            "survivalRates": [
+              {
+                "time": 0,
+                "survRate": 1,
+                "censored": false,
+                "confInterval": {"min": 1, "max": 1}
+              },
+              {
+                "time": 4,
+                "survRate": 0.9976303317535545,
+                "censored": false,
+                "confInterval": {"min": 0.9929912882755195, "max": 1.0022693752315894}
+              },
+              {
+                "time": 6,
+                "survRate": 0.9952606635071091,
+                "censored": false,
+                "confInterval": {"min": 0.9887078616207544, "max": 1.0018134653934636}
+              },
+              "... 294 more items (trimmed for fixture; original length 297)"
+            ],
+            "medianSurvivalTime": 616
+          }
+        },
+        {
+          "key": "Keine Therapie erhalten (ohne Empfehlungen)",
+          "value": {
+            "survivalRates": [
+              {
+                "time": 0,
+                "survRate": 1,
+                "censored": false,
+                "confInterval": {"min": 1, "max": 1}
+              },
+              {
+                "time": 209,
+                "survRate": 1,
+                "censored": true,
+                "confInterval": {"min": 1, "max": 1}
+              },
+              {
+                "time": 245,
+                "survRate": 1,
+                "censored": true,
+                "confInterval": {"min": 1, "max": 1}
+              },
+              "... 1 more items (trimmed for fixture; original length 4)"
+            ],
+            "medianSurvivalTime": 0
+          }
+        }
+      ]
+    }
+  },
+  "note": "No parameters -> defaults os / treatment-obtained. time in days, survRate 0..1, confInterval {min,max}. medianSurvivalTime = 0 means the median was not reached. Filters are ignored by this view. survivalRates trimmed to 3 points."
+}

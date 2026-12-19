@@ -1,0 +1,29 @@
+{
+  "uri": "https://www.genenames.org/",
+  "name": "HGNC Complete Set",
+  "title": "HGNC Complete Set",
+  "properties": [{"name": "name", "type": "string", "description": "Gene name"}, {"name": "AliasSymbols", "type": "string", "description": "Alias symbols for gene"}, {"name": "PreviousSymbols", "type": "string", "description": "Previous symbols for gene"}, {"name": "EnsemblID", "type": "string", "description": "EnsemblID"}],
+  "concepts": [
+    {"code": "HGNC:6407", "display": "KRAS", "properties": {"name": ["KRas proto-oncogene, GTPase"], "PreviousSymbols": ["KRAS2"], "AliasSymbols": ["KRAS1", "K-Ras4B"], "EnsemblID": ["ENSG00000133703"]}},
+    {"code": "HGNC:6406", "display": "KRASP1", "properties": {"name": ["KRas proto-oncogene, GTPase pseudogene 1"], "PreviousSymbols": ["KRAS1P"], "EnsemblID": ["ENSG00000220635"]}},
+    {"code": "HGNC:3236", "display": "EGFR", "properties": {"name": ["epidermal growth factor receptor"], "PreviousSymbols": ["ERBB"], "AliasSymbols": ["ERBB1", "ERRP"], "EnsemblID": ["ENSG00000146648"]}},
+    {"code": "HGNC:3430", "display": "ERBB2", "properties": {"name": ["erb-b2 receptor tyrosine kinase 2"], "PreviousSymbols": ["NGL"], "AliasSymbols": ["NEU", "p185(erbB2)", "MLN-19", "HER2", "c-ERB2", "CD340", "c-ERB-2", "HER-2"], "EnsemblID": ["ENSG00000141736"]}},
+    {"code": "HGNC:17635", "display": "CD274", "properties": {"name": ["CD274 molecule"], "PreviousSymbols": ["PDCD1LG1"], "AliasSymbols": ["PD-L1", "B7-H1", "PDL1", "B7-H", "B7H1"], "EnsemblID": ["ENSG00000120217"]}},
+    {"code": "HGNC:1100", "display": "BRCA1", "properties": {"name": ["BRCA1 DNA repair associated"], "AliasSymbols": ["RNF53", "BRCC1", "PPP1R53", "FANCS"], "EnsemblID": ["ENSG00000012048"]}},
+    {"code": "HGNC:1101", "display": "BRCA2", "properties": {"name": ["BRCA2 DNA repair associated"], "PreviousSymbols": ["FANCD1", "FACD", "FANCD"], "AliasSymbols": ["FAD", "FAD1", "BRCC2", "XRCC11"], "EnsemblID": ["ENSG00000139618"]}},
+    {"code": "HGNC:1099", "display": "BRAP", "properties": {"name": ["BRCA1 associated protein"], "AliasSymbols": ["BRAP2", "RNF52", "IMP"], "EnsemblID": ["ENSG00000089234"]}},
+    {"code": "HGNC:950", "display": "BAP1", "properties": {"name": ["BRCA1 associated deubiquitinase 1"], "AliasSymbols": ["hucep-6", "KIAA0272", "UCHL2"], "EnsemblID": ["ENSG00000163930"]}},
+    {"code": "HGNC:11998", "display": "TP53", "properties": {"name": ["tumor protein p53"], "AliasSymbols": ["p53", "LFS1"], "EnsemblID": ["ENSG00000141510"]}},
+    {"code": "HGNC:427", "display": "ALK", "properties": {"name": ["ALK receptor tyrosine kinase"], "AliasSymbols": ["CD246", "ALK1"], "EnsemblID": ["ENSG00000171094"]}},
+    {"code": "HGNC:1097", "display": "BRAF", "properties": {"name": ["B-Raf proto-oncogene, serine/threonine kinase"], "AliasSymbols": ["BRAF1", "BRAF-1"], "EnsemblID": ["ENSG00000157764"]}},
+    {"code": "HGNC:3603", "display": "FBN1", "properties": {"name": ["fibrillin 1"], "PreviousSymbols": ["FBN", "MFS1", "WMS"], "AliasSymbols": ["MASS", "OCTD", "SGS"], "EnsemblID": ["ENSG00000166147"]}},
+    {"code": "HGNC:7132", "display": "KMT2A", "properties": {"name": ["lysine methyltransferase 2A"], "PreviousSymbols": ["MLL"], "AliasSymbols": ["HTRX1", "HRX", "HTRX", "ALL-1", "MLL1", "MLL1A", "ALL1", "TRX1", "CXXC7"], "EnsemblID": ["ENSG00000118058"]}},
+    {"code": "HGNC:7134", "display": "MLLT1", "properties": {"name": ["MLLT1 super elongation complex subunit"], "AliasSymbols": ["ENL", "LTG19", "YEATS1"], "EnsemblID": ["ENSG00000130382"]}},
+    {"code": "HGNC:8031", "display": "NTRK1", "properties": {"name": ["neurotrophic receptor tyrosine kinase 1"], "AliasSymbols": ["TRK", "TRKA", "MTC"], "EnsemblID": ["ENSG00000198400"]}},
+    {"code": "HGNC:1884", "display": "CFTR", "properties": {"name": ["CF transmembrane conductance regulator"], "PreviousSymbols": ["CF", "ABCC7"], "AliasSymbols": ["dJ760C5.1", "MRP7", "ABC35", "CFTR/MRP", "TNR-CFTR"], "EnsemblID": ["ENSG00000001626"]}},
+    {"code": "HGNC:8975", "display": "PIK3CA", "properties": {"name": ["phosphatidylinositol-4,5-bisphosphate 3-kinase catalytic subunit alpha"], "AliasSymbols": ["PI3K"], "EnsemblID": ["ENSG00000121879"]}},
+    {"code": "HGNC:10261", "display": "ROS1", "properties": {"name": ["ROS proto-oncogene 1, receptor tyrosine kinase"], "AliasSymbols": ["MCF3", "ROS", "c-ros-1"], "EnsemblID": ["ENSG00000047936"]}},
+    {"code": "HGNC:7029", "display": "MET", "properties": {"name": ["MET proto-oncogene, receptor tyrosine kinase"], "AliasSymbols": ["HGFR", "RCCP2", "DFNB97"], "EnsemblID": ["ENSG00000105976"]}}
+  ],
+  "_links": {"self": "/coding/codesystems?uri=https://www.genenames.org/", "collection": "/coding/codesystems", "valueset": "/coding/valuesets?uri=https://www.genenames.org/"}
+}

@@ -62,11 +62,11 @@ describe('RVariant', () => {
             significance: { code: 'primary', display: 'Primary' },
         }));
 
-        expect(text).toContain('ACMG-Klasse Pathogenic');
-        expect(text).toContain('Zygosity Homozygous');
+        expect(text).toContain('ACMG-Klasse 5 – pathogen');
+        expect(text).toContain('Zygotie homozygot');
         expect(text).toContain('Segregationsanalyse De novo');
         expect(text).toContain('Vererbungsmodus Autosomal dominant');
-        expect(text).toContain('Signifikanz Primary');
+        expect(text).toContain('Signifikanz Variante im Kontext der Erkrankung');
     });
 
     it('should render every acmg criterion as a comma separated list', () => {
@@ -86,23 +86,29 @@ describe('RVariant', () => {
         expect(text).toContain('ClinVar Zugangsnummer VCV000017661, VCV000017662');
     });
 
-    it('should prefer the external id of a publication over its type', () => {
-        const { text } = mountVariant(createVariant({
+    it('should render PubMed publications as linked PMIDs, from the external or the plain id', () => {
+        const { wrapper, text } = mountVariant(createVariant({
             publications: [
                 { id: 'pub-1', extId: { value: '12345678', system: 'https://pubmed.ncbi.nlm.nih.gov/' } },
-                { id: 'pub-2', type: 'Publication' },
+                { id: '10756346', type: 'Publication' },
+                { id: 'doc-7', type: 'Publication' },
             ],
         }));
 
-        expect(text).toContain('Publikationen 12345678, Publication');
+        expect(text).toContain('Publikationen PMID 12345678 (neuer Tab), PMID 10756346 (neuer Tab), doc-7');
+        expect(text).not.toContain('Publication');
+        expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual([
+            'https://pubmed.ncbi.nlm.nih.gov/12345678/',
+            'https://pubmed.ncbi.nlm.nih.gov/10756346/',
+        ]);
     });
 
     it('should omit every optional section that is not given', () => {
         const { text } = mountVariant(createVariant());
 
-        expect(text).toContain('Gene BRCA1');
+        expect(text).toContain('Gen BRCA1');
         expect(text).not.toContain('ACMG-Klasse');
-        expect(text).not.toContain('Zygosity');
+        expect(text).not.toContain('Zygotie');
         expect(text).not.toContain('Publikationen');
         expect(text).not.toContain('ClinVar');
     });
@@ -118,6 +124,57 @@ describe('RVariant', () => {
 
         await wrapper.setProps({ entity: createVariant({ genes: [{ code: 'TP53', display: 'TP53' }] }) });
 
-        expect(wrapper.text().replace(/\s+/g, ' ')).toContain('Gene TP53');
+        expect(wrapper.text().replace(/\s+/g, ' ')).toContain('Gen TP53');
+    });
+
+    it('should hide labels without a value and accept plain-string HGVS changes', () => {
+        const { text } = mountVariant(createVariant({
+            cDNAChange: 'c.1A>G' as never,
+            gDNAChange: { code: '', display: '' } as never,
+            zygosity: { code: '', display: '' } as never,
+            acmgCriteria: [],
+            publications: [],
+        }));
+
+        expect(text).toContain('kodierende DNA-Änderung c.1A>G');
+        expect(text).not.toContain('genomische DNA-Änderung');
+        expect(text).not.toContain('Zygotie');
+        expect(text).not.toContain('ACMG-Kriterium');
+        expect(text).not.toContain('Publikationen');
+    });
+
+    it('should translate common English displays and show PubMed ids as visible links', () => {
+        const { text, wrapper } = mountVariant(createVariant({
+            acmgClass: { code: '4', display: 'Likely pathogenic' },
+            zygosity: { code: 'het', display: 'Heterozygous' },
+            significance: { code: 'x', display: 'Uncertain significance' },
+            publications: [{ extId: { value: '10756346', system: 'https://pubmed.ncbi.nlm.nih.gov/' } }] as never,
+        }));
+        const link = wrapper.get('a[href="https://pubmed.ncbi.nlm.nih.gov/10756346/"]');
+
+        expect(text).toContain('ACMG-Klasse 4 – wahrscheinlich pathogen');
+        expect(text).toContain('Zygotie heterozygot');
+        expect(text).toContain('Signifikanz unklare Signifikanz (VUS)');
+        expect(link.text()).toBe('PMID 10756346 (neuer Tab)');
+        expect(link.get('.sr-only').text()).toBe('(neuer Tab)');
+        expect(link.classes()).toContain('underline!');
+        // The theme's link colours computed grey on the dark card (2.05:1); the body text colour passes.
+        expect(link.classes()).toContain('text-fg!');
+        expect(link.classes()).not.toContain('text-primary-600');
+    });
+
+    it('should show the backend\'s English RD values in German (ACMG 3, significance, zygosity, inheritance)', () => {
+        const { text } = mountVariant(createVariant({
+            acmgClass: { code: '3', display: 'Unclear' },
+            zygosity: { code: 'comp-het', display: 'Compound heterozygous' },
+            modeOfInheritance: { code: 'X-linked', display: 'X-linked' },
+            significance: { code: 'candidate', display: 'Candidate variant' },
+        }));
+
+        expect(text).toContain('ACMG-Klasse 3 – unklare Signifikanz (VUS)');
+        expect(text).toContain('Zygotie compound-heterozygot');
+        expect(text).toContain('Vererbungsmodus X-chromosomal');
+        expect(text).toContain('Signifikanz Kandidatenvariante');
+        expect(text).not.toMatch(/Unclear|Candidate variant/);
     });
 });

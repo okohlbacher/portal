@@ -52,7 +52,7 @@ Framework-free (no Vue — see [conventions.md](conventions.md#package-boundarie
 Contains:
 - **Components**: Reusable Vue components for rendering domain entities
 - **Composables**: Vue 3 composition API hooks for common logic
-- **Stores**: Pinia stores for state management (query filters, query sessions)
+- **Stores**: Pinia stores for state management (query filters, query sessions, similarity workspace)
 - **Core**: HTTP client dependency injection (inject/provide), error handling, layout and resource helpers
 - **Services**: app-level services such as the query event bus
 - **Testing**: a `./testing` export — the `mountComponent` mount harness (see [testing.md](testing.md))
@@ -68,7 +68,7 @@ Provides helper functions and types for feature modules to register themselves i
 ## State Management
 
 - **Pinia** is used for global state management
-- Key stores: query-filter store, query-session store, modules store
+- Key stores: query-filter store, query-session store, similarity-workspace store, modules store
 - Stores are defined in `vue` and `portal` packages
 
 ## Authentication

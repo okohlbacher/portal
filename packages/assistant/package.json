@@ -1,0 +1,52 @@
+{
+    "name": "@dnpm-dip/assistant",
+    "type": "module",
+    "version": "2.1.0",
+    "private": true,
+    "description": "Assistant (LLM chat) module for the DNPM:DIP Portal.",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/dnpm-dip/portal.git",
+        "directory": "packages/assistant"
+    },
+    "license": "MIT",
+    "exports": {
+        ".": {
+            "types": "./dist/types.d.mts",
+            "import": "./dist/module.mjs"
+        }
+    },
+    "main": "./dist/module.mjs",
+    "module": "./dist/module.mjs",
+    "types": "./dist/types.d.mts",
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "nuxt-module-build prepare && nuxt-module-build build",
+        "prepack": "nuxt-module-build build",
+        "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxi prepare playground",
+        "lint": "eslint .",
+        "test": "vitest run --config test/vitest.config.ts",
+        "test:watch": "vitest watch --config test/vitest.config.ts"
+    },
+    "dependencies": {
+        "@authup/client-web-kit": "^1.0.0-beta.79",
+        "@dnpm-dip/http-kit": "^2.1.0",
+        "@dnpm-dip/kit": "^2.1.0",
+        "@dnpm-dip/nuxt-kit": "^2.1.0",
+        "@dnpm-dip/vue": "^2.1.0",
+        "@nuxt/kit": "^4.7.1",
+        "h3": "^1.15.11",
+        "vue": "^3.5.47",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@nuxt/module-builder": "^1.0.4",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "@vue/test-utils": "^2.6.0",
+        "happy-dom": "^21.0.4",
+        "nuxt": "^4.7.1",
+        "vue-router": "^5.7.1"
+    }
+}

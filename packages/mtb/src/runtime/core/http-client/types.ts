@@ -1,4 +1,4 @@
-import type { IPreparedQueryAPI, IValidationAPI } from '@dnpm-dip/http-kit';
+import type { IPreparedQueryAPI, ISimilarityAPI, IValidationAPI } from '@dnpm-dip/http-kit';
 import type { IKaplanMeierAPI, IQueryAPI } from '../../domains';
 
 export interface IMTBAPIClient {
@@ -6,4 +6,5 @@ export interface IMTBAPIClient {
     readonly preparedQuery : IPreparedQueryAPI;
     readonly query : IQueryAPI;
     readonly validation : IValidationAPI;
+    readonly similarity : ISimilarityAPI;
 }

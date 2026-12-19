@@ -1,8 +1,9 @@
 import type { ObjectLiteral } from '@dnpm-dip/kit';
+import type { ResourceCollectionLoadMeta } from '../../resource';
 import type { Coding } from '../coding';
 import type { ConnectionPeer } from '../connection-peer';
-import type { PatientFilter } from '../patient';
-import type { Distribution } from '../types';
+import type { PatientFilter, PatientMatchBase } from '../patient';
+import type { Distribution, ResourceCollectionResponse } from '../types';
 import type { MinMaxRange } from '../utility';
 
 /**
@@ -37,6 +38,29 @@ export type QuerySummaryBase = {
 };
 
 export interface IQueryAPI {
+    create(useCase: string, data: QueryCreate) : Promise<QueryBase>;
+    getPatientDirectory(useCase: string, id: string, meta?: ResourceCollectionLoadMeta) : Promise<QueryPatientDirectory>;
+    lookupPatient(useCase: string, id: string, patientId: string, exact?: boolean) : Promise<QueryPatientDirectory>;
     getOne(useCase: string, id: string) : Promise<QueryBase>;
     getPatientFilter(useCase: string, id: string) : Promise<PatientFilter>;
 }
+
+export type QueryCreate = {
+    mode: Coding,
+    criteria?: ObjectLiteral | null
+};
+
+export type PatientLookup = { id: string, exact?: boolean };
+
+export type PatientDirectoryEntry = PatientMatchBase & {
+    mainDiagnosis?: Coding,
+    lastBoardDecision?: string,
+    /** 4-character short code derived from the pseudonym; not unique. */
+    shortId?: string,
+    /** Another local patient has the same short code. */
+    shortIdShared?: boolean,
+    /** RD only: at least one diagnosis is confirmed. */
+    solved?: boolean
+};
+
+export type QueryPatientDirectory = ResourceCollectionResponse<PatientDirectoryEntry>;

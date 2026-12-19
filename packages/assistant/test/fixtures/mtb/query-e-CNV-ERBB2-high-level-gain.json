@@ -1,0 +1,59 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:3430", "system": "https://www.genenames.org/"},
+              "alteration": {
+                "type": "CNV",
+                "copyNumberType": [
+                  {"code": "high-level-gain"}
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2187,
+    "bytesGzipOnWire": 682,
+    "body": {
+      "id": "30bab66d-309a-4ddd-b9ef-90f94fefd9f2",
+      "submittedAt": "2026-12-18T17:45:55.490315",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:3430", "display": "ERBB2", "system": "https://www.genenames.org/"},
+              "alteration": {
+                "copyNumberType": [
+                  {"code": "high-level-gain", "display": "High-level-gain", "system": "dnpm-dip/mtb/ngs-report/cnv/type"}
+                ],
+                "type": "CNV"
+              }
+            }
+          ]
+        }
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.490324Z"
+    }
+  },
+  "note": "(e) CNV criterion. copyNumberType codes are low-level-gain | high-level-gain | loss (system dnpm-dip/mtb/ngs-report/cnv/type); several codes combine with OR. ERBB2 CNV of any type gave 406 patients, loss 1. Observed demographics.patientCount = 405."
+}

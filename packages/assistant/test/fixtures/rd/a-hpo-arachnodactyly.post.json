@@ -1,0 +1,68 @@
+{
+  "_meta": {
+    "executedAgainst": "live demo, GET/POST/PUT/DELETE via http://127.0.0.1:4110/api",
+    "executedOn": "2026-12-18",
+    "case": "(a) HPO HP:0001166 Arachnodactyly"
+  },
+  "submit": {
+    "request": {"method": "POST", "path": "/rd/queries", "body": {"mode": {"code": "local"}, "criteria": {"hpoTerms": [{"code": "HP:0001166"}]}}},
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "fb175eda-fd5c-4aaf-bf9e-ba4029627d36",
+        "submittedAt": "2026-12-18T17:38:11.911392",
+        "querier": "it-user",
+        "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+        "peers": [{"site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"}, "status": "online"}],
+        "criteria": {"hpoTerms": [{"code": "HP:0001166", "display": "Arachnodactyly", "system": "https://hpo.jax.org", "version": "2026-06-23"}]},
+        "expiresAfter": 600,
+        "lastUpdate": "2026-12-18T16:38:11.911401Z",
+        "_links": {
+          "diagnostics": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/diagnostics",
+          "diagnosis-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/diagnosis",
+          "patient-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/patient",
+          "hpo-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/hpo",
+          "self": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36",
+          "patient-matches": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/patient-matches",
+          "demographics": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/demographics"
+        },
+        "_operations": {
+          "update": {"method": "PUT", "href": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36", "formats": {}},
+          "delete": {"method": "DELETE", "href": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36", "formats": {}}
+        }
+      }
+    },
+    "note": "Response has no match count. Count = GET .../demographics -> patientCount (156) or GET .../patient-matches?limit=0 -> size."
+  },
+  "get": {
+    "request": {"method": "GET", "path": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36"},
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "fb175eda-fd5c-4aaf-bf9e-ba4029627d36",
+        "submittedAt": "2026-12-18T17:38:11.911392",
+        "querier": "it-user",
+        "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+        "peers": [{"site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"}, "status": "online"}],
+        "criteria": {"hpoTerms": [{"code": "HP:0001166", "display": "Arachnodactyly", "system": "https://hpo.jax.org", "version": "2026-06-23"}]},
+        "expiresAfter": 600,
+        "lastUpdate": "2026-12-18T16:38:11.911401Z",
+        "_links": {
+          "diagnostics": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/diagnostics",
+          "diagnosis-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/diagnosis",
+          "patient-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/patient",
+          "hpo-filter": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/filters/hpo",
+          "self": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36",
+          "patient-matches": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/patient-matches",
+          "demographics": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/demographics"
+        },
+        "_operations": {
+          "update": {"method": "PUT", "href": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36", "formats": {}},
+          "delete": {"method": "DELETE", "href": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36", "formats": {}}
+        }
+      }
+    },
+    "note": "Identical shape to the POST response."
+  },
+  "count": {"request": {"method": "GET", "path": "/rd/queries/fb175eda-fd5c-4aaf-bf9e-ba4029627d36/demographics"}, "patientCount": 156}
+}

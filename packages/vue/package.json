@@ -117,6 +117,7 @@
         "validup": "^3.1.0",
         "vue": "^3.5.47",
         "vue-chartjs": "^5.3.4",
+        "vue-router": "^5.5.3",
         "zod": "^4.x"
     },
     "peerDependenciesMeta": {

@@ -2,6 +2,7 @@
 import {
     PageMetaKey,
     QueryEventBusEventName,
+    getPatientDirectoryFrom,
     injectQueryEventBus,
     useQuerySessionStore,
     useToast,
@@ -15,6 +16,7 @@ import {
 import {
     definePageMeta,
     navigateTo,
+    useNuxtApp,
     useRoute,
 } from '#imports';
 import { injectHTTPClient } from '../../core';
@@ -28,6 +30,7 @@ export default defineComponent({
         });
 
         const api = injectHTTPClient();
+        const nuxtApp = useNuxtApp();
         const route = useRoute();
         const toast = useToast();
         const store = useQuerySessionStore();
@@ -64,7 +67,14 @@ export default defineComponent({
             try {
                 entity.value = await api.query.getOne(route.params.id);
             } catch {
-                await navigateTo({ path: '/rd/' });
+                const directoryFrom = getPatientDirectoryFrom(route.query.from, 'rd');
+                const path = directoryFrom && typeof route.params.patientId === 'string' ?
+                    `/rd/patients/${encodeURIComponent(route.params.patientId)}` :
+                    '/rd/';
+
+                await nuxtApp.runWithContext(() => (path === '/rd/' ?
+                    navigateTo({ path }) :
+                    navigateTo({ path }, { replace: true })));
             }
         }
 

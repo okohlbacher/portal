@@ -99,7 +99,7 @@ jobs:
             # (~1s each) and idempotent, so just regenerate it.
             - name: Generate module types
               run: |
-                  for pkg in admin mtb rd; do
+                  for pkg in admin assistant mtb rd; do
                       npm exec --workspace="packages/$pkg" -- nuxt-module-build prepare
                   done
 

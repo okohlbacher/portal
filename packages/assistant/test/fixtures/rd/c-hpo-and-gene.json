@@ -1,0 +1,91 @@
+{
+  "_meta": {
+    "executedAgainst": "live demo, GET/POST/PUT/DELETE via http://127.0.0.1:4110/api",
+    "executedOn": "2026-12-18",
+    "case": "(c) HPO HP:0001166 AND gene HGNC:3603",
+    "note": "Categories combine with AND: 52 <= min(156,143)."
+  },
+  "submit": {
+    "request": {
+      "method": "POST",
+      "path": "/rd/queries",
+      "body": {"mode": {"code": "local"}, "criteria": {"hpoTerms": [{"code": "HP:0001166"}], "variants": [{"gene": {"code": "HGNC:3603"}}]}}
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "69f9536e-0809-4ed9-828e-648c698e45df",
+        "submittedAt": "2026-12-18T17:40:14.542546",
+        "querier": "it-user",
+        "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+        "peers": [{"site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"}, "status": "online"}],
+        "criteria": {
+          "hpoTerms": [{"code": "HP:0001166", "display": "Arachnodactyly", "system": "https://hpo.jax.org", "version": "2026-06-23"}],
+          "variants": [{"gene": {"code": "HGNC:3603", "display": "FBN1", "system": "https://www.genenames.org/"}}]
+        },
+        "expiresAfter": 600,
+        "lastUpdate": "2026-12-18T16:40:14.542557Z",
+        "_links": {
+          "diagnostics": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/diagnostics",
+          "diagnosis-filter": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/filters/diagnosis",
+          "patient-filter": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/filters/patient",
+          "hpo-filter": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/filters/hpo",
+          "self": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df",
+          "patient-matches": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/patient-matches",
+          "demographics": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/demographics"
+        },
+        "_operations": {
+          "update": {"method": "PUT", "href": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df", "formats": {}},
+          "delete": {"method": "DELETE", "href": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df", "formats": {}}
+        }
+      }
+    }
+  },
+  "count": {"path": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/demographics", "patientCount": 52},
+  "patientMatches": {
+    "request": {"method": "GET", "path": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/patient-matches?limit=2"},
+    "response": {
+      "status": 200,
+      "body": {
+        "size": 52,
+        "entries": [
+          {
+            "id": "a5c638e7-d822-51b7-adb1-9c90991cf574",
+            "managingSite": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+            "gender": {"code": "female", "display": "Weiblich", "system": "Gender"},
+            "age": {"value": 10, "unit": "Years"},
+            "vitalStatus": {"code": "alive", "display": "Lebend", "system": "dnpm-dip/patient/vital-status"},
+            "matchingCriteria": {
+              "hpoTerms": [{"code": "HP:0001166", "display": "Arachnodactyly", "system": "https://hpo.jax.org", "version": "2026-06-23"}],
+              "variants": [{"gene": {"code": "HGNC:3603", "display": "FBN1", "system": "https://www.genenames.org/"}}]
+            },
+            "_links": {
+              "patient-record": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/patient-record/a5c638e7-d822-51b7-adb1-9c90991cf574",
+              "query": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df"
+            }
+          },
+          {
+            "id": "cde81efe-b853-5e23-beff-015b38ff99aa",
+            "managingSite": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+            "gender": {"code": "male", "display": "Männlich", "system": "Gender"},
+            "age": {"value": 10, "unit": "Years"},
+            "vitalStatus": {"code": "alive", "display": "Lebend", "system": "dnpm-dip/patient/vital-status"},
+            "matchingCriteria": {
+              "hpoTerms": [{"code": "HP:0001166", "display": "Arachnodactyly", "system": "https://hpo.jax.org", "version": "2026-06-23"}],
+              "variants": [{"gene": {"code": "HGNC:3603", "display": "FBN1", "system": "https://www.genenames.org/"}}]
+            },
+            "_links": {
+              "patient-record": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/patient-record/cde81efe-b853-5e23-beff-015b38ff99aa",
+              "query": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df"
+            }
+          }
+        ],
+        "limit": 2,
+        "_links": {
+          "next": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df/patient-matches?offset=2&limit=2",
+          "query": "/rd/queries/69f9536e-0809-4ed9-828e-648c698e45df"
+        }
+      }
+    }
+  }
+}

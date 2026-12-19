@@ -1,4 +1,5 @@
 <script lang="ts">
+import { codingDisplay } from '@dnpm-dip/vue';
 import type { PropType } from 'vue';
 import { defineComponent } from 'vue';
 import type { NGSReportCNV } from '../../domains';
@@ -10,6 +11,9 @@ export default defineComponent({
             required: true,
         },
     },
+    setup() {
+        return { codingDisplay };
+    },
 });
 </script>
 <template>
@@ -19,11 +23,11 @@ export default defineComponent({
                 class="flex flex-col"
                 style="flex: 1 1 0;"
             >
-                <div>
-                    <strong>Chromosome</strong> <small>{{ entity.chromosome.display }}</small>
+                <div v-if="entity.chromosome?.display || entity.chromosome?.code">
+                    <strong>Chromosom</strong> <small>{{ entity.chromosome.display || entity.chromosome.code }}</small>
                 </div>
                 <div>
-                    <strong>Type</strong> <small>{{ entity.type.display || entity.type.code }}</small>
+                    <strong>Art</strong> <small>{{ codingDisplay(entity.type) }}</small>
                 </div>
                 <div v-if="entity.reportedAffectedGenes">
                     <strong>Betroffene Gene</strong>

@@ -1,4 +1,6 @@
 import type { App } from 'vue';
+import { installSimilarityRegistry } from './components/similarity/registry';
+import { installSimilarityWorkspaceStore } from './stores/similarity-workspace';
 import { DKVTable } from './components';
 import { installHTTPClient } from './core';
 import { createQueryEventBus, provideQueryEventBus } from './services';
@@ -17,6 +19,9 @@ export function install(app: App, options: InstallOptions) : void {
     const queryEventBus = createQueryEventBus();
 
     provideQueryEventBus(queryEventBus, app);
+
+    installSimilarityRegistry(app);
+    installSimilarityWorkspaceStore(app);
 
     installQueryFilterStore(app, { queryEventBus });
     installQuerySessionStore(app, { queryEventBus });

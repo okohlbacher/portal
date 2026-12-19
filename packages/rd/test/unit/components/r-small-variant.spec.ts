@@ -35,14 +35,14 @@ describe('RSmallVariant', () => {
     it('should render the inherited variant fields', () => {
         const { wrapper, labels } = mountSmallVariant();
 
-        expect(labels[0]).toBe('Gene');
+        expect(labels[0]).toBe('Gen');
         expect(wrapper.text()).toContain('BRCA1');
     });
 
     it('should label every small variant specific section', () => {
         const { labels } = mountSmallVariant();
 
-        expect(labels).toEqual(['Gene', 'Chromosme', 'Position', 'Ref', 'Alt']);
+        expect(labels).toEqual(['Gen', 'Chromosom', 'Position', 'Ref', 'Alt']);
     });
 
     it('should prefer the chromosome display over its code', () => {
@@ -55,6 +55,12 @@ describe('RSmallVariant', () => {
         const { values } = mountSmallVariant(createSmallVariant({ chromosome: { code: 'chr17' } }));
 
         expect(values[0]).toBe('chr17');
+    });
+
+    it('should render a plain string chromosome as sent by the backend', () => {
+        const { values } = mountSmallVariant(createSmallVariant({ chromosome: 'chr15' as unknown as SmallVariant['chromosome'] }));
+
+        expect(values[0]).toBe('chr15');
     });
 
     it('should render both positions and the ref/alt alleles', () => {

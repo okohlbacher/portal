@@ -7,3 +7,6 @@
 
 export * from './query-filter';
 export * from './query-session';
+
+export * from './similarity-workspace';
+export * from './patient-directory';

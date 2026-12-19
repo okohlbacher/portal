@@ -1,0 +1,138 @@
+{
+  "_meta": {
+    "executedAgainst": "live demo, GET/POST/PUT/DELETE via http://127.0.0.1:4110/api",
+    "executedOn": "2026-12-18",
+    "case": "(d) diagnosis ORPHA:558 Marfan-Syndrom (catalogue: GET /coding/codesystems?uri=https://www.orpha.net)",
+    "note": "ORPHA:558 is expanded server-side to its ORDO descendants and their ICD-10-GM codes (Q87.4) -> matches every Q87.4 case (304), incl. 153 Loeys-Dietz. matchingCriteria shows Q87.4."
+  },
+  "submit": {
+    "request": {
+      "method": "POST",
+      "path": "/rd/queries",
+      "body": {"mode": {"code": "local"}, "criteria": {"diagnoses": [{"code": "ORPHA:558", "system": "https://www.orpha.net"}]}}
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "a413693c-d49e-497f-bb63-c3f085e5d2b0",
+        "submittedAt": "2026-12-18T17:40:27.387082",
+        "querier": "it-user",
+        "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+        "peers": [{"site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"}, "status": "online"}],
+        "criteria": {"diagnoses": [{"code": "ORPHA:558", "display": "Marfan-Syndrom", "system": "https://www.orpha.net", "version": "4.9"}]},
+        "expiresAfter": 600,
+        "lastUpdate": "2026-12-18T16:40:27.387090Z",
+        "_links": {
+          "diagnostics": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/diagnostics",
+          "diagnosis-filter": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/filters/diagnosis",
+          "patient-filter": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/filters/patient",
+          "hpo-filter": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/filters/hpo",
+          "self": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0",
+          "patient-matches": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/patient-matches",
+          "demographics": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/demographics"
+        },
+        "_operations": {
+          "update": {"method": "PUT", "href": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0", "formats": {}},
+          "delete": {"method": "DELETE", "href": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0", "formats": {}}
+        }
+      }
+    }
+  },
+  "count": {"path": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/demographics", "patientCount": 304},
+  "patientMatchesFirstEntry": {
+    "id": "b4e07400-81f3-5881-b57b-64e5238639c5",
+    "managingSite": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+    "gender": {"code": "female", "display": "Weiblich", "system": "Gender"},
+    "age": {"value": 21, "unit": "Years"},
+    "vitalStatus": {"code": "alive", "display": "Lebend", "system": "dnpm-dip/patient/vital-status"},
+    "matchingCriteria": {"diagnoses": [{"code": "Q87.4", "display": "Marfan-Syndrom", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm", "version": "2026"}]},
+    "_links": {
+      "patient-record": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/patient-record/b4e07400-81f3-5881-b57b-64e5238639c5",
+      "query": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0"
+    }
+  },
+  "diagnosesDistribution": {
+    "path": "/rd/queries/a413693c-d49e-497f-bb63-c3f085e5d2b0/diagnostics",
+    "overallDistributions.diagnoses": {
+      "total": 774,
+      "elements": [
+        {
+          "key": {"code": "Q87.4", "display": "Marfan-Syndrom", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm", "version": "2026"},
+          "value": {"count": 304, "percent": 39.276485788113696}
+        },
+        {
+          "key": {
+            "code": "I129606",
+            "display": "Loeys-Dietz-Syndrom",
+            "system": "https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE",
+            "version": "2026"
+          },
+          "value": {"count": 153, "percent": 19.767441860465116}
+        },
+        {
+          "key": {"code": "ORPHA:60030", "display": "Loeys-Dietz-Syndrom", "system": "https://www.orpha.net", "version": "4.9"},
+          "value": {"count": 153, "percent": 19.767441860465116}
+        },
+        {
+          "key": {"code": "ORPHA:284984", "display": "Aneurysma-Osteoarthritis-Syndrom", "system": "https://www.orpha.net", "version": "4.9"},
+          "value": {"count": 43, "percent": 5.555555555555555}
+        },
+        {
+          "key": {
+            "code": "I130175",
+            "display": "Aneurysma-Osteoarthritis-Syndrom",
+            "system": "https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE",
+            "version": "2026"
+          },
+          "value": {"count": 43, "percent": 5.555555555555555}
+        },
+        {
+          "key": {"code": "ORPHA:284963", "display": "Marfan-Syndrom Typ 1", "system": "https://www.orpha.net", "version": "4.9"},
+          "value": {"count": 39, "percent": 5.038759689922481}
+        },
+        {
+          "key": {
+            "code": "I117844",
+            "display": "Marfan-Syndrom Typ 1",
+            "system": "https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE",
+            "version": "2026"
+          },
+          "value": {"count": 39, "percent": 5.038759689922481}
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "ICD-10-GM Q87.4": {"request": {"diagnoses": [{"code": "Q87.4", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm"}]}, "patientCount": 304},
+    "Alpha-ID-SE I117844 (Marfan-Syndrom Typ 1, no expansion)": {"request": {"diagnoses": [{"code": "I117844", "system": "https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE"}]}, "patientCount": 39},
+    "Orphanet ORPHA:284963 (Marfan Typ 1, expands via Q87.4)": {"request": {"diagnoses": [{"code": "ORPHA:284963", "system": "https://www.orpha.net"}]}, "patientCount": 304},
+    "ICD-10-GM Q87 (descendants Q87.x)": {"request": {"diagnoses": [{"code": "Q87", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm"}]}, "patientCount": 3048},
+    "code \"558\" without prefix": {
+      "request": {"diagnoses": [{"code": "558", "system": "https://www.orpha.net"}]},
+      "patientCount": 304,
+      "echo": {"diagnoses": [{"code": "558", "display": "Marfan-Syndrom", "system": "https://www.orpha.net", "version": "4.9"}]}
+    }
+  },
+  "missingSystem": {
+    "request": {"method": "POST", "path": "/rd/queries", "body": {"mode": {"code": "local"}, "criteria": {"diagnoses": [{"code": "ORPHA:558"}]}}},
+    "response": {"status": 400, "body": {"issues": [{"severity": "error", "details": "/criteria/diagnoses(0)/system: error.path.missing"}]}}
+  },
+  "omimRejected": {
+    "request": {
+      "method": "POST",
+      "path": "/rd/queries",
+      "body": {"mode": {"code": "local"}, "criteria": {"diagnoses": [{"code": "154700", "system": "https://www.omim.org"}]}}
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "issues": [
+          {
+            "severity": "error",
+            "details": "/criteria/diagnoses(0): Invalid 'system' value, expected one of {https://www.bfarm.de/DE/Kodiersysteme/Terminologien/Alpha-ID-SE, http://fhir.de/CodeSystem/bfarm/icd-10-gm, https://www.orpha.net}"
+          }
+        ]
+      }
+    }
+  }
+}

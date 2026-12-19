@@ -25,6 +25,7 @@
         "@authup/core-http-kit": "^1.0.0-beta.79",
         "@authup/core-kit": "^1.0.0-beta.79",
         "@authup/kit": "^1.0.0-beta.79",
+        "@dnpm-dip/assistant": "^2.1.0",
         "@dnpm-dip/http-kit": "^2.1.0",
         "@dnpm-dip/kit": "^2.1.0",
         "@dnpm-dip/mtb": "^2.1.0",

@@ -36,6 +36,11 @@
     --default-font-family: var(--font-sans);
 }
 
+/* One colour for the similarity criteria: weight bars, criterion icons and per-criterion score bars. */
+@theme inline {
+    --color-criterion: var(--dnpm-criterion);
+}
+
 @import "./styles/list.css";
 
 /* ------------------------------------------------------------------
@@ -103,6 +108,7 @@
         --dnpm-brand-mauve:          #C7B1BD;
         --dnpm-brand-silver:         #AEB2B5;
         --dnpm-brand-ink:            var(--dnpm-brand-slate);
+        --dnpm-criterion:            #2E6DB4;
 
         /*
          * Primary palette → DIP slate. Overrides the vuecs primary
@@ -160,6 +166,7 @@
         /* Brighten the coral accent for dark so the logo strand / accent
            reads vividly on the near-black surface (matches the demo). */
         --dnpm-brand-coral:          #FF6F6C;
+        --dnpm-criterion:            #7EB0E8;
 
         /* The primary scale's light tints (50-400) are color-mixed toward WHITE
            in :root. In dark the anchor is already light (#C7CCD4), so those come
@@ -176,7 +183,7 @@
            below the lifted cards. */
         --dnpm-chrome-bg:            #3B4252;
         --dnpm-chrome-fg:            #ECEFF4;
-        --dnpm-chrome-fg-muted:      #A6ADBB;
+        --dnpm-chrome-fg-muted:      #BCC3CF;
         --dnpm-chrome-border:        #4C566A;
 
         /* Headings/wordmark ink — the light-mode slate drops too
@@ -201,7 +208,7 @@
         --vc-color-bg: #2E3440;
         --vc-color-bg-muted: #434C5E;
         --vc-color-fg: #ECEFF4;
-        --vc-color-fg-muted: #A6ADBB;
+        --vc-color-fg-muted: #BCC3CF;
         --vc-color-border: #4C566A;
 
         /* The dark primary ladder is light (anchor lightened above), so the

@@ -43,7 +43,7 @@ export default defineNuxtConfig({
                     globInclude: [
                         'packages/portal/{app,error}.vue',
                         'packages/portal/{components,config,core,layouts,middleware,pages,plugins,stores}/**/*.{vue,ts}',
-                        'packages/{admin,http-kit,kit,mtb,nuxt-kit,rd,theme,vue}/src/**/*.{vue,ts}',
+                        'packages/{admin,assistant,http-kit,kit,mtb,nuxt-kit,rd,theme,vue}/src/**/*.{vue,ts}',
 
                         'node_modules/@authup/client-web-components/dist/**/*.mjs',
                         'node_modules/@vuecs/icons-font-awesome/dist/*.mjs',
@@ -68,6 +68,7 @@ export default defineNuxtConfig({
             } satisfies ModuleOptions,
         ],
         '../admin/src/module',
+        '../assistant/src/module',
         '../mtb/src/module',
         '../rd/src/module',
         '@vuecs/nuxt',
@@ -138,6 +139,24 @@ export default defineNuxtConfig({
     runtimeConfig: {
         apiUrl: z.string().default(process.env.API_URL || ''),
         authupUrl: z.string().default(process.env.AUTHUP_URL || ''),
+        // Server-only settings of the assistant (NUXT_ASSISTANT_*); never under `public`.
+        assistant: {
+            provider: z.enum(['codex-cli', 'claude-cli', 'openai', 'fake']).default('codex-cli'),
+            profile: z.enum(['demo', 'local']).default('local'),
+            model: z.string().default(''),
+            effort: z.string().default('medium'),
+            endpoint: z.string().default(''),
+            apiKey: z.string().default(''),
+            allowedHosts: z.string().default(''),
+            codexBin: z.string().default('codex'),
+            codexHome: z.string().default(''),
+            claudeBin: z.string().default('claude'),
+            auditFile: z.string().default(''),
+            maxSteps: z.number().default(8),
+            stepTimeoutMs: z.number().default(90000),
+            dipTimeoutMs: z.number().default(30000),
+            rateLimitPerMinute: z.number().default(10),
+        },
         public: {
             version: z.string().default(process.env.npm_package_version || ''),
             apiUrl: z.string().default(process.env.API_URL || 'https://dnpm-dip.net/api/'),
@@ -160,6 +179,8 @@ export default defineNuxtConfig({
             // (NUXT_PUBLIC_ACCOUNT_URL at container runtime).
             accountUrl: z.string().default(process.env.ACCOUNT_URL || ''),
             cookieDomain: z.string().default(process.env.COOKIE_DOMAIN || ''),
+            // Shows the assistant (page, navigation, server routes). Off unless set.
+            assistantEnabled: z.boolean().default(process.env.ASSISTANT_ENABLED === 'true'),
         },
     },
 

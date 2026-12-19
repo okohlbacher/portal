@@ -1,0 +1,57 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/mtb/queries",
+    "body": {
+      "mode": {"code": "local"},
+      "criteria": {
+        "tumorEntities": [
+          {"code": "C34", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm"}
+        ],
+        "geneAlterations": {
+          "operator": "and",
+          "items": [
+            {
+              "gene": {"code": "HGNC:6407", "system": "https://www.genenames.org/"},
+              "alteration": {"type": "SNV"}
+            }
+          ]
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "bytesUncompressed": 2250,
+    "bytesGzipOnWire": 739,
+    "body": {
+      "id": "30afb775-7f64-424f-ab75-dc1382fb516d",
+      "submittedAt": "2026-12-18T17:45:55.434887",
+      "querier": "it-user",
+      "mode": {"code": "local", "display": "Lokal: eigener Standort", "system": "dnpm-dip/query/mode"},
+      "peers": [
+        {
+          "site": {"code": "UKX", "display": "Musterlingen", "system": "dnpm-dip/site"},
+          "status": "online"
+        }
+      ],
+      "criteria": {
+        "tumorEntities": [
+          {"code": "C34", "display": "Bösartige Neubildung der Bronchien und der Lunge", "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm", "version": "2026"}
+        ],
+        "geneAlterations": {
+          "items": [
+            {
+              "gene": {"code": "HGNC:6407", "display": "KRAS", "system": "https://www.genenames.org/"},
+              "alteration": {"type": "SNV"}
+            }
+          ],
+          "operator": "and"
+        }
+      },
+      "expiresAfter": 600,
+      "lastUpdate": "2026-12-18T16:45:55.434899Z"
+    }
+  },
+  "note": "(b) C34 AND any KRAS SNV. Fields of the criteria object are always combined with AND; geneAlterations.operator only combines the items inside geneAlterations. Observed demographics.patientCount = 432."
+}

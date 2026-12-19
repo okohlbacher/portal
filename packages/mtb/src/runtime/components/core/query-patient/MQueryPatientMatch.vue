@@ -6,7 +6,7 @@
   -->
 
 <script lang="ts">
-import { DFact } from '@dnpm-dip/vue';
+import { DFact, DSimilarityEntryButton } from '@dnpm-dip/vue';
 import { VCButton } from '@vuecs/button';
 import { VCIcon } from '@vuecs/icon';
 import type { PropType } from 'vue';
@@ -17,11 +17,13 @@ import {
     resolveComponent, 
 } from 'vue';
 import type { PatientMatch } from '../../../domains';
+import { injectHTTPClient } from '../../../core/http-client';
 import MQueryCriteriaSummary from '../query-criteria/MQueryCriteriaSummary.vue';
 
 export default defineComponent({
     components: {
         DFact,
+        DSimilarityEntryButton,
         MQueryCriteriaSummary,
         VCButton,
         VCIcon,
@@ -56,15 +58,16 @@ export default defineComponent({
         const vitalStatusClass = computed(() => {
             switch (props.entity.vitalStatus.code) {
                 case 'alive':
-                    return 'bg-success-500/10 text-success-600';
+                    return 'bg-success-500/10 text-success-600 dark:text-success-300';
                 case 'deceased':
-                    return 'bg-error-500/10 text-error-600';
+                    return 'bg-error-500/10 text-error-600 dark:text-error-200';
                 default:
                     return 'bg-bg-elevated text-fg-muted';
             }
         });
 
         return {
+            similarity: injectHTTPClient().similarity,
             NuxtLink,
             id,
             toggleExtended,
@@ -79,7 +82,7 @@ export default defineComponent({
         <div class="flex items-center gap-3">
             <span
                 class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-500/10
-                       text-sm font-semibold text-primary-600 dark:text-primary-200"
+                       text-sm font-semibold text-primary-600 dark:text-fg"
             >
                 {{ id }}
             </span>
@@ -118,6 +121,14 @@ export default defineComponent({
             </div>
 
             <div class="flex shrink-0 gap-1">
+                <DSimilarityEntryButton
+                    size="xs"
+                    :api="similarity"
+                    use-case="MTB"
+                    :to="`/mtb/similarity/${encodeURIComponent(entity.id)}`"
+                    :return-to="`/mtb/query/${queryId}/patients/${encodeURIComponent(entity.id)}`"
+                    :managing-site="entity.managingSite"
+                />
                 <VCButton
                     type="button"
                     size="xs"

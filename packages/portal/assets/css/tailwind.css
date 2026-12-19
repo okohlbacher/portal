@@ -59,6 +59,7 @@
  * instead, add local anchors here.
  */
 @source "../../../admin/src";
+@source "../../../assistant/src";
 @source "../../../http-kit/src";
 @source "../../../kit/src";
 @source "../../../mtb/src";

@@ -6,6 +6,7 @@ import { VCAlert } from '@vuecs/elements';
 import { VCIcon } from '@vuecs/icon';
 import {
     computed,
+    ref,
     watch,
 } from 'vue';
 import {
@@ -19,7 +20,7 @@ import AssistantMessageList from '../components/AssistantMessageList.vue';
 import AssistantNotice from '../components/AssistantNotice.vue';
 import { useAssistantChat } from '../composables/useAssistantChat';
 import { PermissionName } from '../shared/constants';
-import type { UseCase } from '../shared/types';
+import type { AssistantMode, UseCase } from '../shared/types';
 
 export default defineNuxtComponent({
     components: {
@@ -51,6 +52,21 @@ export default defineNuxtComponent({
         const mtbRead = usePermissionCheck({ name: PermissionName.MTB_RESULT_SUMMARY_READ });
         const rdSubmit = usePermissionCheck({ name: PermissionName.RD_QUERY_SUBMIT });
         const rdRead = usePermissionCheck({ name: PermissionName.RD_RESULT_SUMMARY_READ });
+        const careEnabled = !!useRuntimeConfig().public.assistantCareMode;
+        const careChecks: Record<UseCase, ReturnType<typeof usePermissionCheck>[]> = {
+            mtb: [
+                usePermissionCheck({ name: PermissionName.MTB_PATIENT_RECORD_READ }),
+                usePermissionCheck({ name: PermissionName.MTB_PATIENT_DIRECTORY_READ }),
+            ],
+            rd: [
+                usePermissionCheck({ name: PermissionName.RD_PATIENT_RECORD_READ }),
+                usePermissionCheck({ name: PermissionName.RD_PATIENT_DIRECTORY_READ }),
+            ],
+        };
+        const similarityChecks: Record<UseCase, ReturnType<typeof usePermissionCheck>> = {
+            mtb: usePermissionCheck({ name: PermissionName.MTB_SIMILARITY_SEARCH }),
+            rd: usePermissionCheck({ name: PermissionName.RD_SIMILARITY_SEARCH }),
+        };
         const availableUseCases = computed<UseCase[]>(() => {
             const items: UseCase[] = [];
 
@@ -69,10 +85,18 @@ export default defineNuxtComponent({
             busy,
             conversationId,
             selectedUseCase,
+            selectedMode,
             send,
             abort,
             reset,
         } = useAssistantChat();
+        const careAvailable = computed(() => careEnabled && careChecks[selectedUseCase.value].every((check) => check.value));
+        const similarityAvailable = computed(() => careAvailable.value && similarityChecks[selectedUseCase.value].value);
+        const composer = ref<InstanceType<typeof AssistantComposer>>();
+        const modes: { value: AssistantMode; label: string }[] = [
+            { value: 'research', label: 'Forschung' },
+            { value: 'care', label: 'Versorgung' },
+        ];
 
         watch(availableUseCases, (items) => {
             const [first] = items;
@@ -81,11 +105,22 @@ export default defineNuxtComponent({
                 selectedUseCase.value = first;
             }
         }, { immediate: true });
-        watch(selectedUseCase, () => reset());
+        watch(careAvailable, (available) => {
+            if (!available) {
+                selectedMode.value = 'research';
+            }
+        }, { immediate: true });
+        watch([selectedUseCase, selectedMode], () => reset());
 
         const ask = (text: string) => {
             if (availableUseCases.value.includes(selectedUseCase.value)) {
                 send(text);
+            }
+        };
+        // A care template goes into the composer instead of being sent.
+        const draft = async (text: string) => {
+            if (availableUseCases.value.includes(selectedUseCase.value)) {
+                await composer.value?.fill(text);
             }
         };
 
@@ -94,10 +129,16 @@ export default defineNuxtComponent({
             ask,
             availableUseCases,
             busy,
+            careAvailable,
+            composer,
+            draft,
+            modes,
+            selectedMode,
             conversationId,
             messages,
             reset,
             selectedUseCase,
+            similarityAvailable,
         };
     },
 });
@@ -121,27 +162,54 @@ export default defineNuxtComponent({
             </div>
         </header>
 
-        <AssistantNotice />
+        <AssistantNotice :mode="selectedMode" />
 
         <div
             v-if="availableUseCases.length > 0"
-            class="mb-4 flex items-center gap-2"
-            role="group"
-            aria-label="Anwendungsfall"
+            class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2"
         >
-            <span class="me-1 text-sm text-fg-muted">Datenbereich</span>
-            <VCButton
-                v-for="item in availableUseCases"
-                :key="item"
-                type="button"
-                size="sm"
-                color="neutral"
-                :variant="selectedUseCase === item ? 'solid' : 'soft'"
-                :aria-pressed="selectedUseCase === item"
-                @click="selectedUseCase = item"
+            <div
+                class="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Anwendungsfall"
             >
-                {{ item.toUpperCase() }}
-            </VCButton>
+                <span class="me-1 text-sm text-fg-muted">Datenbereich</span>
+                <VCButton
+                    v-for="item in availableUseCases"
+                    :key="item"
+                    type="button"
+                    size="sm"
+                    color="neutral"
+                    :variant="selectedUseCase === item ? 'solid' : 'soft'"
+                    :aria-pressed="selectedUseCase === item"
+                    @click="selectedUseCase = item"
+                >
+                    {{ item.toUpperCase() }}
+                </VCButton>
+            </div>
+            <div
+                v-if="careAvailable"
+                class="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Zweck"
+            >
+                <span
+                    class="me-1 text-sm text-fg-muted"
+                    aria-hidden="true"
+                >Zweck</span>
+                <VCButton
+                    v-for="item in modes"
+                    :key="item.value"
+                    type="button"
+                    size="sm"
+                    :color="item.value === 'care' ? 'warning' : 'neutral'"
+                    :variant="selectedMode === item.value ? 'solid' : 'soft'"
+                    :aria-pressed="selectedMode === item.value"
+                    @click="selectedMode = item.value"
+                >
+                    {{ item.label }}
+                </VCButton>
+            </div>
         </div>
         <VCAlert
             v-else
@@ -156,12 +224,16 @@ export default defineNuxtComponent({
         <AssistantMessageList
             :messages="messages"
             :use-case="selectedUseCase"
+            :mode="selectedMode"
             :conversation-id="conversationId"
             :busy="busy"
             :disabled="availableUseCases.length === 0"
+            :similarity="similarityAvailable"
             @ask="ask"
+            @draft="draft"
         />
         <AssistantComposer
+            ref="composer"
             :busy="busy"
             :disabled="availableUseCases.length === 0"
             @submit="ask"

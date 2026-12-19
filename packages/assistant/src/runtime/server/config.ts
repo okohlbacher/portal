@@ -23,6 +23,8 @@ export function resolveAssistantConfig(runtimeConfig: Record<string, any>): IAss
 
     return {
         enabled: pub.assistantEnabled === true,
+        careMode: pub.assistantCareMode === true,
+        careModeDemo: a.careModeDemo === true,
         profile,
         provider,
         model: a.model || DEFAULT_MODEL[provider],
@@ -81,4 +83,17 @@ export function checkAssistantConfig(config: IAssistantConfig): string[] {
     }
 
     return problems;
+}
+
+/**
+ * Returns German reasons why this configuration must not serve care-mode requests; empty = usable.
+ * Care mode sends single records to the model, so in the `demo` profile it needs `careModeDemo` (synthetic data only).
+ * Research requests are not affected.
+ */
+export function checkCareModeConfig(config: IAssistantConfig): string[] {
+    if (config.profile === 'demo' && !config.careModeDemo) {
+        return ['Der Versorgungsmodus braucht das Profil "local"; im Profil "demo" nur mit synthetischen Daten und NUXT_ASSISTANT_CARE_MODE_DEMO=true.'];
+    }
+
+    return [];
 }

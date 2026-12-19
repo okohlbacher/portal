@@ -60,4 +60,62 @@ describe('createDipClient', () => {
         await expect(dip.get('http://evil/x')).rejects.toBeInstanceOf(DipError);
         await expect(dip.get('../auth/users')).rejects.toBeInstanceOf(DipError);
     });
+
+    it('keeps the pseudonym and the query id out of the refusal message', async () => {
+        const seen: { url?: string }[] = [];
+        const dip = createDipClient({
+            baseURL: 'http://gw/api/',
+            token: 't',
+            timeoutMs: 1000,
+            fetch: fakeFetch(200, '{}', seen),
+        });
+        const path = `mtb/queries/3f2a9c1e-0000-4000-8000-000000000000/patient-record/${encodeURIComponent('PSN..17')}`;
+        const error = await dip.get(path).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(DipError);
+        expect((error as DipError).message).toBe('Refusing non-relative DIP path: mtb/queries/<id>/patient-record/<redacted>');
+        expect(seen).toHaveLength(0);
+    });
+
+    it('drops the gateway text of patient routes, which may quote the pseudonym', async () => {
+        const echo = '{"issues":[{"severity":"error","details":"No patient PSN-17 in query"}]}';
+        const dip = createDipClient({
+            baseURL: 'http://gw/api/',
+            token: 't',
+            timeoutMs: 1000,
+            fetch: fakeFetch(400, echo),
+        });
+
+        await expect(dip.get('mtb/queries/q/patient-record/PSN-17')).rejects.toMatchObject({ status: 400, message: 'HTTP 400' });
+        await expect(dip.post('mtb/queries/q/patient-directory:lookup', { id: 'PSN-17' }))
+            .rejects.toMatchObject({ status: 400, message: 'HTTP 400' });
+        await expect(dip.post('mtb/similarity/searches', { indexPatientId: 'PSN-17' }))
+            .rejects.toMatchObject({ status: 400, message: 'HTTP 400' });
+    });
+
+    it('redacts UUIDs in the gateway text of other routes', async () => {
+        const dip = createDipClient({
+            baseURL: 'http://gw/api/',
+            token: 't',
+            timeoutMs: 1000,
+            fetch: fakeFetch(404, '{"issues":[{"details":"Invalid Query ID 3f2a9c1e-0000-4000-8000-000000000000"}]}'),
+        });
+
+        await expect(dip.get('mtb/queries/3f2a9c1e-0000-4000-8000-000000000000/demographics'))
+            .rejects.toMatchObject({ status: 404, message: 'Invalid Query ID <id>' });
+    });
+
+    it('does not quote a success body that is not JSON', async () => {
+        const dip = createDipClient({
+            baseURL: 'http://gw/api/',
+            token: 't',
+            timeoutMs: 1000,
+            fetch: fakeFetch(200, '<html>Patient PSN-4711 Fr. Muster</html>'),
+        });
+        const error = await dip.get('mtb/queries/q/patient-record/PSN-4711').catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(DipError);
+        expect(error).toMatchObject({ status: 502 });
+        expect((error as DipError).message).not.toMatch(/PSN|Muster|html/);
+    });
 });

@@ -143,6 +143,9 @@ export default defineNuxtConfig({
         assistant: {
             provider: z.enum(['codex-cli', 'claude-cli', 'openai', 'fake']).default('codex-cli'),
             profile: z.enum(['demo', 'local']).default('local'),
+            // Allows the care mode in the `demo` profile (NUXT_ASSISTANT_CARE_MODE_DEMO). Only for a DIP with
+            // synthetic data: the demo profile may send single records to an external model.
+            careModeDemo: z.boolean().default(process.env.ASSISTANT_CARE_MODE_DEMO === 'true'),
             model: z.string().default(''),
             effort: z.string().default('medium'),
             endpoint: z.string().default(''),
@@ -181,6 +184,9 @@ export default defineNuxtConfig({
             cookieDomain: z.string().default(process.env.COOKIE_DOMAIN || ''),
             // Shows the assistant (page, navigation, server routes). Off unless set.
             assistantEnabled: z.boolean().default(process.env.ASSISTANT_ENABLED === 'true'),
+            // Offers the assistant's care mode (single patients of this site, behind the record and directory permissions).
+            // Needs the `local` profile, or the `demo` profile with NUXT_ASSISTANT_CARE_MODE_DEMO=true (synthetic data only).
+            assistantCareMode: z.boolean().default(process.env.ASSISTANT_CARE_MODE === 'true'),
         },
     },
 

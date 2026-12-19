@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { UseCase } from '../../shared/types';
+import type { AssistantMode, UseCase } from '../../shared/types';
 import type { IConversation } from './types';
 
 const TTL_MS = 60 * 60 * 1000;
@@ -34,8 +34,8 @@ export class ConversationStore {
         return conversation;
     }
 
-    /** Creates a new conversation for `userId` and `useCase`, evicting the least recently used one when at capacity. */
-    create(userId: string, useCase: UseCase): IConversation {
+    /** Creates a new conversation for `userId`, `useCase` and `mode`, evicting the least recently used one when at capacity. */
+    create(userId: string, useCase: UseCase, mode: AssistantMode = 'research'): IConversation {
         this.evictExpired();
 
         if (this.conversations.size >= MAX_CONVERSATIONS) {
@@ -52,6 +52,7 @@ export class ConversationStore {
             id: randomUUID(),
             userId,
             useCase,
+            mode,
             messages: [],
             state: { queries: {}, nextHandle: 1 },
             turns: 0,

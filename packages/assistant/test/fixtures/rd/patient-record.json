@@ -1,0 +1,210 @@
+{
+ "patient": {
+  "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+  "gender": {
+   "code": "male",
+   "system": "Gender"
+  },
+  "birthDate": "2024-04",
+  "healthInsurance": {
+   "type": {
+    "code": "UNK",
+    "system": "http://fhir.de/CodeSystem/versicherungsart-de-basis"
+   },
+   "reference": {
+    "id": "000000000",
+    "system": "https://www.dguv.de/arge-ik",
+    "display": "nicht angegeben",
+    "type": "HealthInsurance"
+   }
+  }
+ },
+ "episodesOfCare": [
+  {
+   "id": "ac933bf0-a9ce-5382-9be5-61ade782af2a",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "period": {
+    "start": "2026-07-10"
+   }
+  }
+ ],
+ "diagnoses": [
+  {
+   "id": "01e99d4f-f803-5744-858e-4185537a268b",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "recordedOn": "2026-10-26",
+   "familyControlLevel": {
+    "code": "single-genome",
+    "system": "dnpm-dip/rd/diagnosis/family-control-level"
+   },
+   "verificationStatus": {
+    "code": "unconfirmed",
+    "system": "dnpm-dip/rd/diagnosis/verification-status"
+   },
+   "codes": [
+    {
+     "code": "Q87.5",
+     "system": "http://fhir.de/CodeSystem/bfarm/icd-10-gm",
+     "version": "2026"
+    }
+   ],
+   "notes": [
+    "Phänotyp und Genotyp aus einem veröffentlichten Fall: PMID 31949313, GA4GH phenopacket-store 0.1.27 (PMID_31949313_F2_II_1). Für die Demonstration als ungelöster Fall dargestellt."
+   ],
+   "missingCodeReason": {
+    "code": "no-matching-code",
+    "system": "dnpm-dip/rd/diagnosis/missing-code-reason"
+   }
+  }
+ ],
+ "hpoTerms": [
+  {
+   "id": "fdbde4d1-f2b6-5648-9136-a742f0659859",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "recordedOn": "2026-07-10",
+   "value": {
+    "code": "HP:0000750",
+    "display": "Delayed speech and language development",
+    "system": "https://hpo.jax.org"
+   }
+  },
+  {
+   "id": "8e4f09f3-2bd9-5faa-aa9f-8895dcb0b252",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "recordedOn": "2026-07-10",
+   "value": {
+    "code": "HP:0002561",
+    "display": "Absent nipple",
+    "system": "https://hpo.jax.org"
+   }
+  },
+  {
+   "id": "4d18b324-ca7d-5a13-af25-04d9d61e3c2a",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "recordedOn": "2026-07-10",
+   "value": {
+    "code": "HP:0002020",
+    "display": "Gastroesophageal reflux",
+    "system": "https://hpo.jax.org"
+   }
+  },
+  {
+   "id": "550323a6-9cf8-518e-bc2f-3c88e07d7529",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "recordedOn": "2026-07-10",
+   "value": {
+    "code": "HP:0011968",
+    "display": "Feeding difficulties",
+    "system": "https://hpo.jax.org"
+   }
+  }
+ ],
+ "ngsReports": [
+  {
+   "id": "d3a6f79f-b90e-5c5c-b847-4aed20b4e471",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "issuedOn": "2026-09-20",
+   "type": {
+    "code": "exome",
+    "system": "dnpm-dip/ngs/type"
+   },
+   "sequencingInfo": {
+    "platform": {
+     "code": "other",
+     "system": "dnpm-dip/ngs/sequencing-platform"
+    },
+    "kit": "nicht angegeben"
+   },
+   "results": {
+    "smallVariants": [
+     {
+      "id": "534b6a33-0bc7-5c08-ad3e-86047f99df7b",
+      "patient": {
+       "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+       "type": "Patient"
+      },
+      "genes": [
+       {
+        "code": "HGNC:7133",
+        "display": "KMT2D",
+        "system": "https://www.genenames.org/"
+       }
+      ],
+      "cDNAChange": "NM_003482.3:c.10582C>G",
+      "gDNAChange": "NC_000012.12:g.49034225G>C",
+      "proteinChange": "NP_003473.3:p.(Leu3528Val)",
+      "acmgClass": {
+       "code": "3",
+       "system": "https://www.acmg.net/class"
+      },
+      "zygosity": {
+       "code": "heterozygous",
+       "system": "dnpm-dip/rd/variant/zygosity"
+      },
+      "modeOfInheritance": {
+       "code": "dominant",
+       "system": "dnpm-dip/rd/variant/mode-of-inheritance"
+      },
+      "significance": {
+       "code": "candidate",
+       "system": "dnpm-dip/rd/variant/significance"
+      },
+      "publications": [
+       {
+        "id": "31949313",
+        "system": "https://pubmed.ncbi.nlm.nih.gov",
+        "type": "Publication"
+       }
+      ],
+      "chromosome": "chr12",
+      "startPosition": 49034225,
+      "endPosition": 49034225,
+      "ref": "G",
+      "alt": "C"
+     }
+    ]
+   },
+   "conclusion": {
+    "code": "unclear-variant-in-disease",
+    "display": "Unklare Variante in genetischer Erkrankung",
+    "system": "dnpm-dip/rd/diagnostics/conclusion"
+   }
+  }
+ ],
+ "carePlans": [
+  {
+   "id": "130b65e8-3620-56ea-961c-03d201100008",
+   "patient": {
+    "id": "0007fd6b-477c-5ca0-bfd1-0e3e5f548648",
+    "type": "Patient"
+   },
+   "issuedOn": "2026-07-28",
+   "boardType": {
+    "code": "indication-board",
+    "display": "Indikations-Board",
+    "system": "dnpm-dip/careplan/board-type"
+   }
+  }
+ ]
+}

@@ -168,8 +168,10 @@ describe('useAssistantChat', () => {
 
         expect(fetchMock.mock.calls[0][0]).toBe('/assistant-api/chat');
         expect(init.headers.authorization).toBe('Bearer test-token');
+        expect(init.headers.accept).toBe('text/event-stream, application/json');
         expect(JSON.parse(init.body)).toEqual({
             useCase: 'mtb',
+            mode: 'research',
             message: 'Wie viele Treffer gibt es?',
         });
     });
@@ -213,6 +215,73 @@ describe('useAssistantChat', () => {
 
         expect(chat.messages.value[1].error).toBe(message);
         expect(chat.busy.value).toBe(false);
+    });
+
+    it('shows the server message for a care-mode 403', async () => {
+        const body = {
+            error: true,
+            statusCode: 403,
+            statusMessage: 'Forbidden',
+            message: 'Der Versorgungsmodus ist an diesem Standort nicht freigeschaltet.',
+        };
+
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body, { status: 403 })));
+
+        const chat = useAssistantChat();
+
+        chat.selectedMode.value = 'care';
+        await chat.send('Fasse den Patienten zusammen.');
+
+        expect(chat.messages.value[1]?.error).toBe('Der Versorgungsmodus ist an diesem Standort nicht freigeschaltet.');
+        expect(chat.busy.value).toBe(false);
+    });
+
+    it.each([
+        ['no body', () => new Response(null, { status: 403 })],
+        ['an HTML body', () => new Response('<html></html>', { status: 403, headers: { 'content-type': 'text/html' } })],
+        ['only the status text', () => Response.json({ statusMessage: 'Forbidden', message: 'Forbidden' }, { status: 403 })],
+    ])('falls back to a care-mode text for a care-mode 403 with %s', async (_label, response) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response()));
+
+        const chat = useAssistantChat();
+
+        chat.selectedMode.value = 'care';
+        await chat.send('Frage');
+
+        expect(chat.messages.value[1]?.error).toBe('Der Versorgungsmodus ist nicht verfügbar. Wechseln Sie zu Forschung.');
+    });
+
+    it('shows the server message for a care-mode 503, and the generic 503 text without one', async () => {
+        const message = 'Das Zugriffsprotokoll ist nicht beschreibbar; der Versorgungsmodus ist gesperrt.';
+
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(Response.json({ statusMessage: 'Service Unavailable', message }, { status: 503 }))
+            .mockResolvedValueOnce(new Response(null, { status: 503 }))
+            .mockResolvedValueOnce(Response.json({ statusMessage: 'Service Unavailable', message }, { status: 503 })));
+
+        const chat = useAssistantChat();
+
+        chat.selectedMode.value = 'care';
+        await chat.send('Frage');
+        await chat.send('Frage');
+
+        expect(chat.messages.value[1]?.error).toBe(message);
+        expect(chat.messages.value[3]?.error).toBe('Der Assistent ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.');
+
+        chat.selectedMode.value = 'research';
+        await chat.send('Frage');
+
+        expect(chat.messages.value.at(-1)?.error).toBe('Der Assistent ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.');
+    });
+
+    it('keeps the generic text for a research-mode 403', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ message: 'Ihnen fehlt die Berechtigung.' }, { status: 403 })));
+
+        const chat = useAssistantChat();
+
+        await chat.send('Frage');
+
+        expect(chat.messages.value[1]?.error).toBe('Sie haben keine Berechtigung, den Assistenten zu verwenden.');
     });
 
     it('marks running steps as aborted and shows a notice when the stream ends without an answer', async () => {

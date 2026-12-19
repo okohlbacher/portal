@@ -182,7 +182,7 @@ export default defineComponent({
             v-if="unverifiedList"
             class="mb-0 mt-2 text-xs"
         >
-            Markierte Zahlen wurden nicht in den Abfrageergebnissen gefunden: {{ unverifiedList }}
+            Markierte Zahlen wurden in den abgerufenen Daten nicht gefunden: {{ unverifiedList }}
         </p>
         <p
             v-if="model || duration"

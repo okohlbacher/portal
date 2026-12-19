@@ -1,6 +1,19 @@
 import { DipError } from '../errors';
 import type { IDipClient, IDipClientOptions, IDipRequestOptions } from '../types';
 
+/** Start of the message of the DipError for a path the client refuses to send. */
+export const REFUSED_PATH_MESSAGE = 'Refusing non-relative DIP path';
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const PATIENT_SEGMENTS = /(patient-(?:record|directory)[^/\s]*)\/\S*/gi;
+/** Routes whose path or body names a patient; the gateway may quote it in its error text. */
+const PATIENT_ROUTE = /patient-(?:record|directory)|similarity/i;
+
+/** Removes UUIDs and every path segment after `patient-record` or `patient-directory`, for log lines. */
+export function redactDipText(text: string): string {
+    return text.replace(PATIENT_SEGMENTS, '$1/<redacted>').replace(UUID, '<id>');
+}
+
 function errorMessage(status: number, text: string) {
     try {
         const body = JSON.parse(text);
@@ -24,7 +37,7 @@ export function createDipClient(options: IDipClientOptions): IDipClient {
 
     const request = async <T>(method: string, path: string, body: unknown, opts: IDipRequestOptions = {}): Promise<T> => {
         if (/^[a-z]+:|^\/\/|\.\./i.test(path)) {
-            throw new DipError(0, `Refusing non-relative DIP path: ${path}`);
+            throw new DipError(0, `${REFUSED_PATH_MESSAGE}: ${redactDipText(path)}`);
         }
 
         const url = new URL(path.replace(/^\//, ''), options.baseURL);
@@ -53,16 +66,24 @@ export function createDipClient(options: IDipClientOptions): IDipClient {
                 signal,
             });
         } catch (e) {
-            throw new DipError(0, timeout.aborted ? `DIP API timeout after ${options.timeoutMs} ms` : String(e));
+            throw new DipError(0, timeout.aborted ? `DIP API timeout after ${options.timeoutMs} ms` : redactDipText(String(e)));
         }
 
         const text = await response.text();
 
         if (!response.ok) {
-            throw new DipError(response.status, errorMessage(response.status, text));
+            throw new DipError(
+                response.status,
+                PATIENT_ROUTE.test(path) ? `HTTP ${response.status}` : redactDipText(errorMessage(response.status, text)),
+            );
         }
 
-        return (text ? JSON.parse(text) : undefined) as T;
+        try {
+            return (text ? JSON.parse(text) : undefined) as T;
+        } catch {
+            // The parser's message quotes the body, which can hold patient data; it must not reach the log.
+            throw new DipError(502, 'DIP API answered with a body that is not JSON');
+        }
     };
 
     return {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AssistantErrorCode } from '../../shared/types';
+import { REFUSED_PATH_MESSAGE, redactDipText } from '../dip/client';
 import { DipError, ModelError, ToolError } from '../errors';
 import type {
     IConversationState,
@@ -64,6 +65,13 @@ function toToolSpecs(tools: ITool[]): IToolSpec[] {
  */
 function describeDipError(error: DipError): { model: string; summary: string } {
     const { status } = error;
+
+    if (error.message.startsWith(REFUSED_PATH_MESSAGE)) {
+        return {
+            model: 'The request was not sent: its DIP path is invalid. Do not retry it.',
+            summary: 'Ungültige Anfrage, nicht an die DIP-API gesendet',
+        };
+    }
 
     if (status === 0) {
         return {
@@ -246,13 +254,47 @@ function serializeToolResult(result: unknown): string {
     return text;
 }
 
-/** Count, total and share of the queries the system prompt lists. */
-function knownQueryNumbers(state: IConversationState): unknown[] {
-    return Object.values(state.queries).map((record) => ({
+/**
+ * Number-check evidence from earlier turns: count, total and share of the queries the system prompt
+ * lists, and short code and last record summary of the patients found in this conversation.
+ */
+function earlierEvidence(state: IConversationState): unknown[] {
+    const queries = Object.values(state.queries).map((record) => ({
         count: record.count,
         total: record.total,
         percent: record.total ? record.count / record.total * 100 : undefined,
     }));
+    const patients = Object.values(state.patients ?? {}).map((ref) => ({
+        shortId: ref.shortId,
+        facts: ref.facts,
+    }));
+
+    return [...queries, ...patients];
+}
+
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/** True when `text` contains `word` (trimmed, ignoring case) with no letter or digit right before or after it. */
+function containsWord(text: string, word: string): boolean {
+    const haystack = text.toLowerCase();
+    const needle = word.trim().toLowerCase();
+
+    if (!needle) {
+        return false;
+    }
+
+    for (let i = haystack.indexOf(needle); i !== -1; i = haystack.indexOf(needle, i + 1)) {
+        if (!WORD_CHAR.test(haystack[i - 1] ?? '') && !WORD_CHAR.test(haystack[i + needle.length] ?? '')) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/** Error text for the server log, without UUIDs or patient path segments. */
+function logText(error: unknown): string {
+    return redactDipText(Error.isError(error) ? error.stack ?? `${error.name}: ${error.message}` : String(error));
 }
 
 interface ICallOutcome {
@@ -318,7 +360,7 @@ async function executeCall(tool: ITool | undefined, call: IToolCall, ctx: IToolC
         }
 
         if (e instanceof DipError) {
-            console.warn(`[assistant] tool ${call.name}: DIP error ${e.status}: ${e.message}`);
+            console.warn(`[assistant] tool ${call.name}: DIP error ${e.status}: ${redactDipText(e.message)}`);
 
             const safe = describeDipError(e);
 
@@ -329,7 +371,7 @@ async function executeCall(tool: ITool | undefined, call: IToolCall, ctx: IToolC
             };
         }
 
-        console.error(`[assistant] tool ${call.name} failed:`, e);
+        console.error(`[assistant] tool ${call.name} failed:`, logText(e));
 
         return {
             ok: false, 
@@ -357,15 +399,26 @@ export async function runTurn(options: IRunTurnOptions): Promise<ITurnResult> {
         tools,
         user,
         useCase,
+        mode,
         conversation,
         message,
         emit,
         signal,
         dip,
+        access,
     } = options;
     const startTime = Date.now();
-    const system = buildSystemPrompt(useCase, conversation.state);
+
+    // Same number as the `turn` of the answer event and of the audit line of an answered turn;
+    // a turn that ends without an answer is not counted, so the next one gets its number again.
+    conversation.state.turn = conversation.turns + 1;
+
+    const system = buildSystemPrompt(useCase, conversation.state, mode ?? conversation.mode);
     const toolSpecs = toToolSpecs(tools);
+    const userMessages = [
+        ...conversation.messages.flatMap((m) => (m.role === 'user' ? [m.content] : [])),
+        message,
+    ];
     const toolContext: IToolContext = {
         useCase,
         user,
@@ -373,6 +426,8 @@ export async function runTurn(options: IRunTurnOptions): Promise<ITurnResult> {
         state: conversation.state,
         emit,
         signal,
+        access,
+        userWrote: (text) => userMessages.some((content) => containsWord(content, text)),
     };
 
     const messages: ModelMessage[] = [
@@ -401,7 +456,7 @@ export async function runTurn(options: IRunTurnOptions): Promise<ITurnResult> {
 
     const emitAnswer = (text: string) => {
         answer = text;
-        unverifiedNumbers = findUnverifiedNumbers(text, [...evidence, ...knownQueryNumbers(conversation.state)]);
+        unverifiedNumbers = findUnverifiedNumbers(text, [...evidence, ...earlierEvidence(conversation.state)]);
         emit({
             type: 'answer',
             text,
@@ -441,7 +496,7 @@ export async function runTurn(options: IRunTurnOptions): Promise<ITurnResult> {
                     const mapped = mapModelError(e.kind);
 
                     // Server log only, never SSE or audit: the operator's one clue (expired login, limit, wrong model).
-                    console.warn(`[assistant] model error (${e.kind}) from ${provider.id}: ${e.message.slice(0, 500)}`);
+                    console.warn(`[assistant] model error (${e.kind}) from ${provider.id}: ${redactDipText(e.message).slice(0, 500)}`);
                     emitError(mapped.code);
 
                     break;
@@ -543,7 +598,7 @@ export async function runTurn(options: IRunTurnOptions): Promise<ITurnResult> {
             }
         }
     } catch (e) {
-        console.error('[assistant] turn failed', e);
+        console.error('[assistant] turn failed', logText(e));
 
         if (!errorCode) {
             emitError('internal');

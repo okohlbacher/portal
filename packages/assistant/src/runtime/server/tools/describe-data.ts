@@ -2,7 +2,14 @@ import type { ITool } from '../types';
 import { getCachedSiteTotal } from '../dip/queries';
 import { describeDataSchema } from './schemas';
 
-export function createDescribeDataTool(): ITool {
+/** Without care mode at the site, research users must not be pointed to it. */
+function singlePatients(careAvailable: boolean): string {
+    return careAvailable ?
+        'Query views are aggregates only; single patients need the care-mode tools where they are offered, and treatment recommendations cannot be given.' :
+        'Only aggregates are available; single-patient questions and treatment recommendations cannot be answered.';
+}
+
+export function createDescribeDataTool(careAvailable = false): ITool {
     return {
         name: 'describe_data',
         label: 'Datenmodell beschreiben',
@@ -16,7 +23,7 @@ export function createDescribeDataTool(): ITool {
                     useCase: 'mtb',
                     criteria: 'diagnoses (ICD-10-GM), morphologies (ICD-O-3-M), genes (HGNC ids with SNV/CNV/Fusion details), drugs (ATC with recommended/used usage), and responses (RECIST). Lists combine with OR, different fields with AND. Gene and drug items have an explicit and/or operator.',
                     views: 'demographics counts patients; tumor-diagnostics counts diagnoses/histology codings; medication counts recommendations or therapies; gene-alterations counts variant occurrences per entity/alteration row (no overall variant total); therapy-responses counts response assessments, where one therapy can count once per supporting alteration, not patients; survival-statistics reports median days per group.',
-                    limitations: 'No topography, grading, TMB, MSI, or HPO criteria. Therapy responses may be empty. Only aggregates are available; single-patient questions and treatment recommendations cannot be answered.',
+                    limitations: `No topography, grading, TMB, MSI, or HPO criteria. Therapy responses may be empty. ${singlePatients(careAvailable)}`,
                     siteTotal: total,
                     siteTotalKnown: total !== undefined,
                 };
@@ -34,7 +41,7 @@ export function createDescribeDataTool(): ITool {
                     'Alpha-ID-SE codes match exactly.',
                 ].join(' '),
                 views: 'demographics counts cases; diagnostics counts diagnosis or HPO code occurrences, so its percentages use coding totals rather than cases.',
-                limitations: 'No ACMG class/criteria, zygosity, segregation analysis, inheritance, or significance criteria. Only aggregates are available; single-patient questions and treatment recommendations cannot be answered.',
+                limitations: `No ACMG class/criteria, zygosity, segregation analysis, inheritance, or significance criteria. ${singlePatients(careAvailable)}`,
                 siteTotal: total,
                 siteTotalKnown: total !== undefined,
             };

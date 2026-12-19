@@ -7,7 +7,7 @@ import {
 } from 'vitest';
 import AssistantAnswer from '../../../src/runtime/components/AssistantAnswer.vue';
 
-const HIDDEN_NOTE = ' (nicht in den Abfrageergebnissen gefunden)';
+const HIDDEN_NOTE = ' (nicht in den abgerufenen Daten gefunden)';
 
 function markedNumbers(wrapper: { findAll: (selector: string) => DOMWrapper<Element>[] }) {
     return wrapper.findAll('mark').map((mark) => mark.text().replace(HIDDEN_NOTE, ''));
@@ -29,7 +29,7 @@ describe('AssistantAnswer', () => {
         const marks = wrapper.findAll('mark');
 
         expect(marks).toHaveLength(2);
-        expect(marks.every((mark) => mark.attributes('title') === 'Diese Zahl kommt in keinem Abfrageergebnis vor.')).toBe(true);
+        expect(marks.every((mark) => mark.attributes('title') === 'Diese Angabe kommt in den abgerufenen Daten nicht vor.')).toBe(true);
         expect(wrapper.findAll('li')).toHaveLength(1);
         expect(wrapper.text()).toContain('test-model');
         expect(wrapper.text()).toContain('1,5 s');
@@ -55,6 +55,16 @@ describe('AssistantAnswer', () => {
         expect(markedNumbers(wrapper)).toEqual(['47.9', '6.8']);
     });
 
+    it('marks unverified dates as written, including spaced and month forms', () => {
+        const unverified = ['31.02.2026', '31. Januar 2025', 'Februar 2026', '02/2026'];
+        const { wrapper } = mountComponent(AssistantAnswer, {
+            text: 'Beschluss vom 31.02.2026, Erstdiagnose am 31. Januar 2025.\n- Therapie seit Februar 2026 (02/2026), Kontrolle 2027.',
+            unverifiedNumbers: unverified,
+        });
+
+        expect(markedNumbers(wrapper)).toEqual(unverified);
+    });
+
     it('tells screen readers and touch users which numbers are unverified', () => {
         const { wrapper } = mountComponent(AssistantAnswer, {
             text: 'Es gibt 13 Patienten, davon 47.9 % Frauen.',
@@ -63,7 +73,7 @@ describe('AssistantAnswer', () => {
 
         expect(wrapper.findAll('mark').map((mark) => mark.text())).toEqual([`13${HIDDEN_NOTE}`, `47.9${HIDDEN_NOTE}`]);
         expect(wrapper.findAll('mark .sr-only')).toHaveLength(2);
-        expect(wrapper.text()).toContain('Markierte Zahlen wurden nicht in den Abfrageergebnissen gefunden: 13; 47.9');
+        expect(wrapper.text()).toContain('Markierte Zahlen wurden in den abgerufenen Daten nicht gefunden: 13; 47.9');
     });
 
     it('lists comma decimals so that they cannot be read as two numbers', () => {
@@ -73,7 +83,7 @@ describe('AssistantAnswer', () => {
         });
 
         expect(markedNumbers(wrapper)).toEqual(['3,0', '13']);
-        expect(wrapper.text()).toContain('Markierte Zahlen wurden nicht in den Abfrageergebnissen gefunden: 3,0; 13');
+        expect(wrapper.text()).toContain('Markierte Zahlen wurden in den abgerufenen Daten nicht gefunden: 3,0; 13');
     });
 
     it('shows no unverified-number line when every number was found', () => {

@@ -4,6 +4,7 @@ import { VCFormTextarea } from '@vuecs/forms';
 import { VCIcon } from '@vuecs/icon';
 import {
     defineComponent,
+    nextTick,
     ref,
 } from 'vue';
 import { MESSAGE_MAX_LENGTH } from '../shared/constants';
@@ -27,6 +28,7 @@ export default defineComponent({
     emits: ['submit', 'abort', 'reset'],
     setup(props, { emit }) {
         const text = ref('');
+        const form = ref<HTMLFormElement>();
         const submit = () => {
             const value = text.value.trim();
 
@@ -40,9 +42,25 @@ export default defineComponent({
         const handleAction = () => {
             emit('abort');
         };
+        // Puts a template into the textarea, focused, with its gap "…" selected so that typing replaces it.
+        const fill = async (value: string) => {
+            text.value = value;
+            await nextTick();
+
+            const textarea = form.value?.querySelector('textarea');
+            const gap = value.indexOf('…');
+
+            textarea?.focus();
+
+            if (gap !== -1) {
+                textarea?.setSelectionRange(gap, gap + 1);
+            }
+        };
 
         return {
             MESSAGE_MAX_LENGTH,
+            fill,
+            form,
             handleAction,
             submit,
             text,
@@ -52,6 +70,7 @@ export default defineComponent({
 </script>
 <template>
     <form
+        ref="form"
         class="sticky bottom-0 z-10 mt-4 border-t border-border bg-bg/85 py-3 backdrop-blur"
         @submit.prevent="submit"
     >

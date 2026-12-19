@@ -9,6 +9,7 @@ import { AssistantRoute } from '../shared/constants';
 import { createEventParser } from '../shared/sse';
 import type {
     AssistantEvent,
+    AssistantMode,
     IChatRequest,
     IQueryCard,
     ResultCard,
@@ -29,6 +30,8 @@ const HTTP_ERROR_MESSAGES: Record<number, string> = {
 };
 
 const DEFAULT_ERROR_MESSAGE = 'Die Anfrage konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.';
+const CARE_FORBIDDEN_MESSAGE = 'Der Versorgungsmodus ist nicht verfügbar. Wechseln Sie zu Forschung.';
+const SERVER_MESSAGE_MAX_LENGTH = 300;
 const ABORTED_NOTICE = 'Abgebrochen.';
 const INTERRUPTED_NOTICE = 'Verbindung unterbrochen. Bitte stellen Sie die Frage erneut.';
 
@@ -41,12 +44,25 @@ function isSameResult(card: ResultCard, other: ResultCard) {
     return JSON.stringify(card) === JSON.stringify(other);
 }
 
+// h3 errors carry `message`; without one it repeats `statusMessage` ("Forbidden"), which is not worth showing.
+async function readServerMessage(response: Response): Promise<string | undefined> {
+    try {
+        const body = await response.json() as { message?: unknown; statusMessage?: unknown } | null;
+        const message = typeof body?.message === 'string' ? body.message.trim() : '';
+
+        return message && message !== body?.statusMessage ? message.slice(0, SERVER_MESSAGE_MAX_LENGTH) : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 export function useAssistantChat() {
     const store = injectStore();
     const messages = ref<IAssistantMessage[]>([]);
     const busy = ref(false);
     const conversationId = ref<string>();
     const selectedUseCase = ref<UseCase>('mtb');
+    const selectedMode = ref<AssistantMode>('research');
     let controller: AbortController | undefined;
     let nextMessageId = 0;
 
@@ -166,6 +182,7 @@ export function useAssistantChat() {
         const currentController = controller;
         const request: IChatRequest = {
             useCase: selectedUseCase.value,
+            mode: selectedMode.value,
             message: text,
             ...(conversationId.value ? { conversationId: conversationId.value } : {}),
         };
@@ -179,6 +196,7 @@ export function useAssistantChat() {
             const response = await fetch(AssistantRoute.CHAT, {
                 method: 'POST',
                 headers: {
+                    accept: 'text/event-stream, application/json',
                     authorization: `Bearer ${store.accessToken}`,
                     'content-type': 'application/json',
                 },
@@ -187,7 +205,14 @@ export function useAssistantChat() {
             });
 
             if (!response.ok) {
-                assistantMessage.error = HTTP_ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR_MESSAGE;
+                // A care-mode 403 or 503 means the mode, not the assistant, is unavailable (site switch, missing
+                // permission, unwritable access log, demo configuration); the server says which.
+                const careBlocked = request.mode === 'care' && (response.status === 403 || response.status === 503);
+                const serverMessage = careBlocked ? await readServerMessage(response) : undefined;
+
+                assistantMessage.error = serverMessage ?? (response.status === 403 && request.mode === 'care' ?
+                    CARE_FORBIDDEN_MESSAGE :
+                    HTTP_ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR_MESSAGE);
 
                 return;
             }
@@ -246,6 +271,7 @@ export function useAssistantChat() {
         busy,
         conversationId,
         selectedUseCase,
+        selectedMode,
         useCase: selectedUseCase,
         send,
         sendMessage: send,

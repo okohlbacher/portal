@@ -92,6 +92,17 @@ export const cannotAnswerSchema = z.object({
     suggestion: z.string().min(1).nullish(),
 }).strict();
 
+export const findPatientSchema = z.object({ id: z.string().trim().min(1).max(256).describe('Pseudonym, its first 8 or more characters, or the 6-character short code shown in the portal, exactly as the user wrote it.') }).strict();
+
+const patientHandle = z.string().regex(/^p\d{1,4}$/).describe('Handle of a patient returned by find_patient or find_similar_patients in this conversation, e.g. p1.');
+
+export const patientRecordSchema = z.object({ patient: patientHandle }).strict();
+
+export const similarPatientsSchema = z.object({
+    patient: patientHandle,
+    limit: z.number().int().min(1).max(20).nullish().describe('Number of similar patients, default 10.'),
+}).strict();
+
 export function removeNulls<T>(value: T): T {
     if (Array.isArray(value)) {
         return value.map((item) => removeNulls(item)) as T;

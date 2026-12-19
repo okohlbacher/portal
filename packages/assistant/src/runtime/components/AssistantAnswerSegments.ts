@@ -26,8 +26,8 @@ export default defineComponent({
             if (segment.unverified) {
                 return h('mark', {
                     key: index,
-                    title: 'Diese Zahl kommt in keinem Abfrageergebnis vor.',
-                }, [content, h('span', { class: 'sr-only' }, ' (nicht in den Abfrageergebnissen gefunden)')]);
+                    title: 'Diese Angabe kommt in den abgerufenen Daten nicht vor.',
+                }, [content, h('span', { class: 'sr-only' }, ' (nicht in den abgerufenen Daten gefunden)')]);
             }
 
             return h(Fragment, { key: index }, [content]);

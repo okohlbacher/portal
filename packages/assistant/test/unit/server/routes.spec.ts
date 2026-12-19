@@ -19,22 +19,30 @@ import {
     it,
     vi,
 } from 'vitest';
+import mtbRecord from '../../fixtures/mtb/patient-record.json';
 import { getConversationStore } from '../../../src/runtime/server/agent/store';
 import type { IAuditEntry } from '../../../src/runtime/server/agent/types';
 import chatHandler from '../../../src/runtime/server/chat.post';
+import type * as DipModule from '../../../src/runtime/server/dip';
 import feedbackHandler from '../../../src/runtime/server/feedback.post';
 import type {
     IAssistantUser,
+    IDipClient,
+    IDipClientOptions,
     IModelProvider,
+    IModelRequest,
+    ModelDecision,
     ModelMessage,
 } from '../../../src/runtime/server/types';
 import { createEventParser } from '../../../src/runtime/shared/sse';
 import type { AssistantEvent } from '../../../src/runtime/shared/types';
+import { createFakeDip } from './tools/fake';
 
 const state = vi.hoisted(() => ({
     runtimeConfig: {} as Record<string, any>,
     users: {} as Record<string, IAssistantUser>,
     provider: undefined as IModelProvider | undefined,
+    dip: undefined as IDipClient | undefined,
 }));
 
 vi.mock('nitropack/runtime', () => ({ useRuntimeConfig: () => state.runtimeConfig }));
@@ -49,7 +57,26 @@ vi.mock('../../../src/runtime/server/providers', async (importOriginal) => ({
     createProvider: () => state.provider,
 }));
 
+vi.mock('../../../src/runtime/server/dip', async (importOriginal) => {
+    const original = await importOriginal<typeof DipModule>();
+
+    return {
+        ...original,
+        createDipClient: (options: IDipClientOptions) => state.dip ?? original.createDipClient(options),
+    };
+});
+
 const ALL_PERMISSIONS = ['mtb_query_submit', 'mtb_result_summary_read', 'rd_query_submit', 'rd_result_summary_read'];
+const MTB_CARE = ['mtb_patient_record_read', 'mtb_patient_directory_read'];
+const RD_CARE = ['rd_patient_record_read', 'rd_patient_directory_read'];
+const PATIENT_TOOLS = ['find_patient', 'get_patient_record', 'find_similar_patients'];
+const PSEUDONYM = '0006a8c9-7718-54b1-a878-2c96205a6499';
+
+interface ISeenRequest {
+    messages: ModelMessage[];
+    tools: string[];
+    system: string;
+}
 
 let server: Server;
 let baseURL = '';
@@ -68,19 +95,53 @@ function addUser(token: string, permissions = ALL_PERMISSIONS): IAssistantUser {
     return user;
 }
 
+function record(request: IModelRequest): ISeenRequest {
+    return {
+        messages: request.messages,
+        tools: request.tools.map((tool) => tool.name),
+        system: request.system,
+    };
+}
+
 function answering(text = 'Antwort.') {
-    const seen: ModelMessage[][] = [];
+    const seen: ISeenRequest[] = [];
 
     state.provider = {
         id: 'test',
         next: async (request) => {
-            seen.push(request.messages);
+            seen.push(record(request));
 
             return { type: 'answer', text };
         },
     };
 
     return seen;
+}
+
+/** A provider that makes these decisions in order, one per model call. */
+function scripted(decisions: ModelDecision[]) {
+    const seen: ISeenRequest[] = [];
+
+    state.provider = {
+        id: 'test',
+        next: async (request) => {
+            seen.push(record(request));
+
+            return decisions[seen.length - 1] ?? { type: 'answer', text: 'Fertig.' };
+        },
+    };
+
+    return seen;
+}
+
+async function withCareMode<T>(run: () => Promise<T>): Promise<T> {
+    state.runtimeConfig.public.assistantCareMode = true;
+
+    try {
+        return await run();
+    } finally {
+        state.runtimeConfig.public.assistantCareMode = false;
+    }
 }
 
 function post(path: string, token: string, body: unknown, signal?: AbortSignal) {
@@ -118,6 +179,7 @@ beforeAll(async () => {
         assistant: {
             provider: 'fake',
             profile: 'demo',
+            careModeDemo: true,
             auditFile,
             rateLimitPerMinute: 1000,
         },
@@ -187,7 +249,7 @@ describe('POST chat', () => {
         const secondId = second.find((e) => e.type === 'conversation');
 
         expect(secondId?.type === 'conversation' ? secondId.conversationId : conversationId).not.toBe(conversationId);
-        expect(seen[1]).toEqual([{ role: 'user', content: 'Zweite Frage' }]);
+        expect(seen[1]?.messages).toEqual([{ role: 'user', content: 'Zweite Frage' }]);
 
         // The same use case continues the conversation.
         const third = await readEvents(await post('/chat', 'switcher', {
@@ -197,7 +259,322 @@ describe('POST chat', () => {
         }));
 
         expect(third.some((e) => e.type === 'conversation')).toBe(false);
-        expect(seen[2]).toHaveLength(3);
+        expect(seen[2]?.messages).toHaveLength(3);
+    });
+
+    it('refuses the care mode unless the site enables it and the user holds the record and directory permissions', async () => {
+        const care = ['mtb_patient_record_read', 'mtb_patient_directory_read'];
+
+        addUser('carer', [...ALL_PERMISSIONS, ...care]);
+        addUser('half-carer', [...ALL_PERMISSIONS, 'mtb_patient_record_read']);
+
+        const seen = answering();
+        const off = await post('/chat', 'carer', {
+            useCase: 'mtb', 
+            mode: 'care', 
+            message: 'Fasse 2DZWYQ zusammen.', 
+        });
+
+        expect(off.status).toBe(403);
+        expect((await off.json() as { message: string }).message).toContain('Versorgungsmodus');
+
+        state.runtimeConfig.public.assistantCareMode = true;
+
+        try {
+            const half = await post('/chat', 'half-carer', {
+                useCase: 'mtb', 
+                mode: 'care', 
+                message: 'Fasse 2DZWYQ zusammen.', 
+            });
+
+            expect(half.status).toBe(403);
+            expect((await half.json() as { message: string }).message).toContain('mtb_patient_directory_read');
+            expect(seen).toHaveLength(0);
+
+            const ok = await readEvents(await post('/chat', 'carer', {
+                useCase: 'mtb', 
+                mode: 'care', 
+                message: 'Fasse 2DZWYQ zusammen.', 
+            }));
+
+            expect(ok.some((e) => e.type === 'answer')).toBe(true);
+        } finally {
+            state.runtimeConfig.public.assistantCareMode = false;
+        }
+
+        const entry = (await auditEntries()).find((e) => e.userId === 'user-carer' && e.type === 'turn');
+
+        expect(entry?.mode).toBe('care');
+        expect(entry?.patients).toEqual({});
+    });
+
+    it('refuses care mode without the record permission, and checks the RD permissions for RD', async () => {
+        addUser('no-record', [...ALL_PERMISSIONS, 'mtb_patient_directory_read']);
+        addUser('mtb-carer-in-rd', [...ALL_PERMISSIONS, ...MTB_CARE]);
+        addUser('rd-carer', [...ALL_PERMISSIONS, ...RD_CARE]);
+
+        const seen = answering();
+
+        await withCareMode(async () => {
+            const noRecord = await post('/chat', 'no-record', {
+                useCase: 'mtb',
+                mode: 'care',
+                message: 'Fasse K4M2PQ zusammen.',
+            });
+
+            expect(noRecord.status).toBe(403);
+            expect((await noRecord.json() as { message: string }).message).toContain('mtb_patient_record_read');
+
+            const wrongUseCase = await post('/chat', 'mtb-carer-in-rd', {
+                useCase: 'rd',
+                mode: 'care',
+                message: 'Fasse K4M2PQ zusammen.',
+            });
+            const { message } = (await wrongUseCase.json() as { message: string });
+
+            expect(wrongUseCase.status).toBe(403);
+            expect(message).toContain('rd_patient_record_read');
+            expect(message).toContain('rd_patient_directory_read');
+            expect(seen).toHaveLength(0);
+
+            const rd = await readEvents(await post('/chat', 'rd-carer', {
+                useCase: 'rd',
+                mode: 'care',
+                message: 'Fasse K4M2PQ zusammen.',
+            }));
+
+            expect(rd.some((e) => e.type === 'answer')).toBe(true);
+            expect(seen[0]?.tools).toContain('get_patient_record');
+        });
+    });
+
+    it('offers the patient tools only in care mode, and similarity only with its permission', async () => {
+        addUser('tools-all', [...ALL_PERMISSIONS, ...MTB_CARE, 'mtb_similarity_search']);
+        addUser('tools-no-similarity', [...ALL_PERMISSIONS, ...MTB_CARE]);
+
+        const seen = answering();
+
+        await withCareMode(async () => {
+            const ask = (token: string, mode: string) => post('/chat', token, {
+                useCase: 'mtb',
+                mode,
+                message: 'Frage',
+            }).then(readEvents);
+
+            await ask('tools-all', 'research');
+            await ask('tools-no-similarity', 'care');
+            await ask('tools-all', 'care');
+        });
+
+        const [research, care, similarity] = seen;
+
+        expect(research?.tools).toContain('run_query');
+
+        for (const name of PATIENT_TOOLS) {
+            expect(research?.tools).not.toContain(name);
+        }
+
+        expect(research?.system).not.toContain('care mode');
+        expect(care?.tools).toEqual(expect.arrayContaining(['find_patient', 'get_patient_record']));
+        expect(care?.tools).not.toContain('find_similar_patients');
+        expect(care?.system).toContain('care mode');
+        expect(similarity?.tools).toEqual(expect.arrayContaining(PATIENT_TOOLS));
+    });
+
+    it('logs each patient access before the read and the pseudonyms in the care turn line only', async () => {
+        addUser('auditor', [...ALL_PERMISSIONS, ...MTB_CARE]);
+        addUser('researcher');
+
+        /** The auditor's audit lines at the time of each DIP call. */
+        const logged: (string | undefined)[][] = [];
+        const { dip, calls } = createFakeDip(async ({ method, path }) => {
+            logged.push((await auditEntries()).filter((e) => e.userId === 'user-auditor').map((e) => e.tool));
+
+            if (method === 'POST' && path === 'mtb/queries') {
+                return { id: 's1' };
+            }
+
+            if (path.endsWith('patient-directory:lookup')) {
+                return {
+                    size: 1,
+                    entries: [{
+                        id: PSEUDONYM,
+                        gender: { code: 'female', display: 'Weiblich' },
+                        age: { value: 58, unit: 'Years' },
+                        shortId: 'K4M2PQ',
+                    }],
+                };
+            }
+
+            return method === 'GET' ? mtbRecord : undefined;
+        });
+        const seen = scripted([
+            {
+                type: 'tool_calls',
+                calls: [{
+                    id: 'c1', 
+                    name: 'find_patient', 
+                    arguments: { id: 'K4M2PQ' }, 
+                }], 
+            },
+            {
+                type: 'tool_calls',
+                calls: [{
+                    id: 'c2', 
+                    name: 'get_patient_record', 
+                    arguments: { patient: 'p1' }, 
+                }], 
+            },
+            { type: 'answer', text: 'Zusammenfassung.' },
+        ]);
+
+        state.dip = dip;
+
+        try {
+            const events = await withCareMode(async () => readEvents(await post('/chat', 'auditor', {
+                useCase: 'mtb',
+                mode: 'care',
+                message: 'Fasse K4M2PQ zusammen.',
+            })));
+
+            expect(events.find((e) => e.type === 'answer')).toMatchObject({ text: 'Zusammenfassung.' });
+        } finally {
+            state.dip = undefined;
+        }
+
+        expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+            'POST mtb/queries',
+            'POST mtb/queries/s1/patient-directory:lookup',
+            `GET mtb/queries/s1/patient-record/${PSEUDONYM}`,
+        ]);
+        expect(logged).toEqual([
+            ['find_patient'],
+            ['find_patient'],
+            ['find_patient', 'get_patient_record'],
+        ]);
+        expect(JSON.stringify(seen.map((request) => request.messages))).not.toContain(PSEUDONYM);
+
+        const mine = (await auditEntries()).filter((e) => e.userId === 'user-auditor');
+        const conversationId = mine[0]?.conversationId;
+
+        expect(mine.map((e) => [e.type, e.tool])).toEqual([
+            ['access', 'find_patient'],
+            ['access', 'get_patient_record'],
+            ['turn', undefined],
+        ]);
+        expect(mine[0]).toMatchObject({
+            useCase: 'mtb', 
+            mode: 'care', 
+            turn: 1, 
+            lookup: 'K4M2PQ', 
+        });
+        expect(mine[0]?.patients).toEqual({});
+        expect(mine[1]).toMatchObject({ conversationId, turn: 1 });
+        expect(mine[1]?.patients).toEqual({ p1: PSEUDONYM });
+        expect(mine[2]?.patients).toEqual({ p1: PSEUDONYM });
+
+        answering();
+        await readEvents(await post('/chat', 'researcher', { useCase: 'mtb', message: 'Wie viele?' }));
+
+        const research = (await auditEntries()).filter((e) => e.type === 'turn' && e.mode === 'research');
+
+        expect(research.length).toBeGreaterThan(0);
+
+        for (const entry of research) {
+            expect(entry).not.toHaveProperty('patients');
+        }
+    });
+
+    it('closes only care mode in the demo profile without the switch for synthetic data', async () => {
+        addUser('demo-carer', [...ALL_PERMISSIONS, ...MTB_CARE]);
+
+        const seen = scripted([
+            {
+                type: 'tool_calls',
+                calls: [{
+                    id: 'c1', 
+                    name: 'describe_data', 
+                    arguments: {}, 
+                }], 
+            },
+            { type: 'answer', text: 'Antwort.' },
+        ]);
+
+        state.runtimeConfig.assistant.careModeDemo = false;
+
+        try {
+            await withCareMode(async () => {
+                const care = await post('/chat', 'demo-carer', {
+                    useCase: 'mtb',
+                    mode: 'care',
+                    message: 'Fasse K4M2PQ zusammen.',
+                });
+
+                expect(care.status).toBe(503);
+                expect((await care.json() as { message: string }).message).toContain('NUXT_ASSISTANT_CARE_MODE_DEMO');
+                expect(seen).toHaveLength(0);
+
+                const research = await readEvents(await post('/chat', 'demo-carer', { useCase: 'mtb', message: 'Wie viele?' }));
+
+                expect(research.some((e) => e.type === 'answer')).toBe(true);
+            });
+        } finally {
+            state.runtimeConfig.assistant.careModeDemo = true;
+        }
+
+        // describe_data does not point research users to a care mode that is closed.
+        const described = JSON.stringify(seen[1]?.messages);
+
+        expect(described).toContain('single-patient questions and treatment recommendations cannot be answered');
+        expect(described).not.toContain('care-mode tools');
+    });
+
+    it('closes care mode with 503 while the audit file is not writable', async () => {
+        addUser('blocked-carer', [...ALL_PERMISSIONS, ...MTB_CARE]);
+
+        const seen = answering();
+
+        for (const unwritable of [join(auditDir, 'missing', 'audit.jsonl'), auditDir]) {
+            state.runtimeConfig.assistant.auditFile = unwritable;
+
+            try {
+                const response = await withCareMode(() => post('/chat', 'blocked-carer', {
+                    useCase: 'mtb',
+                    mode: 'care',
+                    message: 'Fasse K4M2PQ zusammen.',
+                }));
+
+                expect(response.status).toBe(503);
+                expect((await response.json() as { message: string }).message)
+                    .toBe('Das Zugriffsprotokoll ist nicht beschreibbar; der Versorgungsmodus ist gesperrt.');
+            } finally {
+                state.runtimeConfig.assistant.auditFile = auditFile;
+            }
+        }
+
+        expect(seen).toHaveLength(0);
+    });
+
+    it('starts a new conversation when the mode changes', async () => {
+        addUser('mode-switcher', [...ALL_PERMISSIONS, 'mtb_patient_record_read', 'mtb_patient_directory_read']);
+        state.runtimeConfig.public.assistantCareMode = true;
+
+        try {
+            const seen = answering();
+            const first = await readEvents(await post('/chat', 'mode-switcher', { useCase: 'mtb', message: 'Erste Frage' }));
+            const { conversationId } = (first.find((e) => e.type === 'conversation') as { conversationId: string });
+            const second = await readEvents(await post('/chat', 'mode-switcher', {
+                useCase: 'mtb',
+                mode: 'care',
+                message: 'Zweite Frage',
+                conversationId,
+            }));
+
+            expect(second.some((e) => e.type === 'conversation')).toBe(true);
+            expect(seen[1]?.messages).toEqual([{ role: 'user', content: 'Zweite Frage' }]);
+        } finally {
+            state.runtimeConfig.public.assistantCareMode = false;
+        }
     });
 
     it('cancels the turn when the client disconnects', async () => {
@@ -248,6 +625,8 @@ describe('POST chat', () => {
         const entry = (await auditEntries()).find((e) => e.type === 'turn' && e.conversationId === conversationId);
 
         expect(entry?.cancelled).toBe(true);
+        // The attempt's number, like its access lines, not the count of answered turns.
+        expect(entry?.turn).toBe(1);
 
         // The conversation is free for the next question.
         answering();

@@ -897,9 +897,87 @@ describe('runTurn', () => {
         expect(toolResults[0]).not.toContain('nginx');
         expect(JSON.parse(toolResults[0] ?? '{}').error).toContain('HTTP 502');
         expect(step).toMatchObject({ step: { summary: 'Fehler der DIP-API (HTTP 502)' } });
-        expect(consoleSpy.mock.calls.flat().join(' ')).toContain('3f2a9c1e');
+
+        const logged = consoleSpy.mock.calls.flat().join(' ');
+
+        expect(logged).toContain('DIP error 502: Invalid Query ID <id>');
+        expect(logged).not.toContain('3f2a9c1e');
 
         consoleSpy.mockRestore();
+    });
+
+    it('logs DIP errors without patient path segments', async () => {
+        const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const failing: ITool = {
+            ...countTool(),
+            run: async () => {
+                throw new DipError(400, 'Bad request: mtb/queries/q/patient-record/PSN-4711 and patient-directory/PSN-4712');
+            },
+        };
+
+        await turn({
+            script: [callStep('count_patients', { code: 'C34' }), { type: 'answer', text: 'ok' }],
+            tools: [failing],
+        });
+
+        const logged = consoleSpy.mock.calls.flat().join(' ');
+
+        expect(logged).toContain('patient-record/<redacted>');
+        expect(logged).not.toContain('PSN-471');
+
+        consoleSpy.mockRestore();
+    });
+
+    it('tells the model not to retry a request the DIP client refused to send', async () => {
+        const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const failing: ITool = {
+            ...countTool(),
+            run: async () => {
+                throw new DipError(0, 'Refusing non-relative DIP path: mtb/queries/<id>/patient-record/<redacted>');
+            },
+        };
+        const { toolResults, events } = await turn({
+            script: [callStep('count_patients', { code: 'C34' }), { type: 'answer', text: 'ok' }],
+            tools: [failing],
+        });
+        const step = events.find((e) => e.type === 'step' && e.step.status === 'error');
+
+        expect(JSON.parse(toolResults[0] ?? '{}').error).toContain('Do not retry');
+        expect(step).toMatchObject({ step: { summary: 'Ungültige Anfrage, nicht an die DIP-API gesendet' } });
+
+        consoleSpy.mockRestore();
+    });
+
+    it('logs model and unexpected errors without UUIDs', async () => {
+        const { ModelError } = await import('../../../../src/runtime/server/errors');
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const uuid = '3f2a9c1e-0000-4000-8000-000000000000';
+        const throwing: ITool = {
+            ...countTool(),
+            run: async () => {
+                throw new Error(`no row for ${uuid}`);
+            },
+        };
+
+        await turn({
+            script: [
+                callStep('count_patients', { code: 'C34' }),
+                () => {
+                    throw new ModelError('auth', `session ${uuid} expired`);
+                },
+            ],
+            tools: [throwing],
+        });
+
+        const logged = [...warnSpy.mock.calls, ...errorSpy.mock.calls].flat().map(String).join(' ');
+
+        expect(logged).toContain('session <id> expired');
+        expect(logged).toContain('no row for <id>');
+        expect(logged).not.toContain('3f2a9c1e');
+
+        warnSpy.mockRestore();
+        errorSpy.mockRestore();
     });
 
     it('maps DIP errors per status class', async () => {
@@ -1039,6 +1117,171 @@ describe('runTurn', () => {
         });
 
         expect(events.find((e) => e.type === 'answer')).toMatchObject({ unverifiedNumbers: [] });
+    });
+
+    it('accepts facts of a patient record read in an earlier turn as evidence', async () => {
+        const conv = conversation({
+            mode: 'care',
+            turns: 1,
+            state: {
+                queries: {},
+                nextHandle: 1,
+                patients: {
+                    p1: {
+                        handle: 'p1',
+                        id: 'pseudonym-1',
+                        shortId: '2DZWYQ',
+                        foundInTurn: 1,
+                        facts: {
+                            demographics: { age: 42 },
+                            ngs: [{
+                                issuedOn: '2026-01-24', 
+                                tmb: '4.89 mut/Mb low', 
+                                snv: ['TERT c.-124C>T VAF 0.4121'], 
+                            }],
+                            carePlans: [{ issuedOn: '2026-01-31', medications: [{ drugs: 'Everolimus (L01EG02)' }] }],
+                        },
+                    },
+                },
+                nextPatient: 2,
+            },
+        });
+        const { events } = await turn({
+            script: [{
+                type: 'answer',
+                text: 'Patient 2DZWYQ (42 Jahre) erhielt laut Beschluss vom 31.01.2026 Everolimus; TMB 4,89 mut/Mb, TERT-VAF 41 %.',
+            }],
+            tools: [countTool()],
+            conv,
+        });
+
+        expect(events.find((e) => e.type === 'answer')).toMatchObject({ unverifiedNumbers: [] });
+    });
+
+    it('still flags numbers that no earlier patient record has', async () => {
+        const conv = conversation({
+            mode: 'care',
+            state: {
+                queries: {},
+                nextHandle: 1,
+                patients: {
+                    p1: {
+                        handle: 'p1',
+                        id: 'pseudonym-1',
+                        shortId: '2DZWYQ',
+                        facts: { carePlans: [{ issuedOn: '2026-01-31' }] },
+                    },
+                },
+            },
+        });
+        const { events } = await turn({
+            script: [{ type: 'answer', text: 'Patient 2DZWYQ ist 57 Jahre alt, Beschluss vom 30.01.2026.' }],
+            tools: [countTool()],
+            conv,
+        });
+
+        expect(events.find((e) => e.type === 'answer')).toMatchObject({ unverifiedNumbers: ['57', '30.01.2026'] });
+    });
+
+    it('numbers the turns in the conversation state', async () => {
+        const conv = conversation();
+        const seen: (number | undefined)[] = [];
+        const tool: ITool = {
+            ...countTool(),
+            run: async (ctx) => {
+                seen.push(ctx.state.turn);
+
+                return { count: 1 };
+            },
+        };
+
+        await turn({
+            script: [callStep('count_patients', { code: 'C34' }), { type: 'answer', text: 'ok' }],
+            tools: [tool],
+            conv,
+        });
+        await turn({
+            script: [callStep('count_patients', { code: 'C50' }), { type: 'answer', text: 'ok' }],
+            tools: [tool],
+            conv,
+        });
+
+        expect(seen).toEqual([1, 2]);
+        expect(conv.state.turn).toBe(2);
+        expect(conv.turns).toBe(2);
+    });
+
+    it('passes the access hook through to the tools', async () => {
+        const access = vi.fn(async () => undefined);
+        let received: IToolContext['access'];
+        const tool: ITool = {
+            ...countTool(),
+            run: async (ctx) => {
+                received = ctx.access;
+
+                return { count: 1 };
+            },
+        };
+        const { emit } = collectEvents();
+
+        await runTurn({
+            config: config(),
+            provider: createFakeProvider([callStep('count_patients', { code: 'C34' }), { type: 'answer', text: 'ok' }]),
+            tools: [tool],
+            user,
+            useCase: 'mtb',
+            mode: 'care',
+            conversation: conversation({ mode: 'care' }),
+            message: 'Frage',
+            emit,
+            signal: new AbortController().signal,
+            dip,
+            access,
+        });
+
+        expect(received).toBe(access);
+    });
+
+    it('tells the tools which words the user wrote in this conversation, not the model or a tool', async () => {
+        let userWrote: IToolContext['userWrote'];
+        const tool: ITool = {
+            ...countTool(),
+            run: async (ctx) => {
+                userWrote = ctx.userWrote;
+
+                return { count: 1, note: 'vgl. Fall PSN-4711-ab' };
+            },
+        };
+        const conv = conversation({
+            mode: 'care',
+            messages: [
+                { role: 'user', content: 'Fasse 2dzwyq zusammen.' },
+                { role: 'assistant', content: 'Patient QWERTZ ist ähnlich.' },
+            ],
+        });
+
+        await runTurn({
+            config: config(),
+            provider: createFakeProvider([callStep('count_patients', { code: 'C34' }), { type: 'answer', text: 'ok' }]),
+            tools: [tool],
+            user,
+            useCase: 'mtb',
+            mode: 'care',
+            conversation: conv,
+            message: 'Und PSN-TUE-0815-ab?',
+            emit: collectEvents().emit,
+            signal: new AbortController().signal,
+            dip,
+        });
+
+        expect(userWrote?.('2DZWYQ')).toBe(true);
+        expect(userWrote?.(' psn-tue-0815-ab ')).toBe(true);
+        expect(userWrote?.('PSN-TUE')).toBe(true);
+        expect(userWrote?.('PSN-TUE-08')).toBe(false);
+        expect(userWrote?.('DZWY')).toBe(false);
+        expect(userWrote?.('QWERTZ')).toBe(false);
+        expect(userWrote?.('PSN-4711-ab')).toBe(false);
+        expect(userWrote?.(' ')).toBe(false);
     });
 
     it('stops before the next tool call once the client has gone, and drops the turn', async () => {

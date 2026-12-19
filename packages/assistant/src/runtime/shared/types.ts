@@ -5,11 +5,19 @@
 
 export type UseCase = 'mtb' | 'rd';
 
+/**
+ * `research`: aggregate cohort data only. `care` (Versorgung): additionally single patients of this site,
+ * for treating staff with the record and directory permissions; needs `assistantCareMode` on the server.
+ */
+export type AssistantMode = 'research' | 'care';
+
 /** Body of `POST /assistant-api/chat` (sent with `Authorization: Bearer <token>`). */
 export interface IChatRequest {
     /** Omitted on the first turn; the server answers with a `conversation` event. */
     conversationId?: string;
     useCase: UseCase;
+    /** Default `research`. A conversation keeps the mode it was started with. */
+    mode?: AssistantMode;
     /** The user's question, 1..2000 characters. */
     message: string;
 }

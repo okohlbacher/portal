@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { checkAssistantConfig, resolveAssistantConfig } from '../../../src/runtime/server/config';
+import { checkAssistantConfig, checkCareModeConfig, resolveAssistantConfig } from '../../../src/runtime/server/config';
 
 const base = {
     apiUrl: 'http://backend:9000',
@@ -42,6 +42,42 @@ describe('checkAssistantConfig', () => {
 
         expect(checkAssistantConfig(config)).toEqual([]);
         expect(config.endpoint).toBe('https://models.example.org/v1/');
+    });
+
+    it('allows care mode in the demo profile only with the explicit switch for synthetic data, and keeps research open', () => {
+        const demo = (assistant: Record<string, unknown>) => resolveAssistantConfig({
+            ...base,
+            assistant: {
+                provider: 'codex-cli', 
+                profile: 'demo', 
+                ...assistant, 
+            },
+            public: { ...base.public, assistantCareMode: true },
+        });
+
+        expect(checkCareModeConfig(demo({})).join(' ')).toContain('NUXT_ASSISTANT_CARE_MODE_DEMO');
+        expect(checkCareModeConfig(demo({ careModeDemo: 'true' }))).toHaveLength(1);
+        expect(checkCareModeConfig(demo({ careModeDemo: true }))).toEqual([]);
+        expect(checkAssistantConfig(demo({}))).toEqual([]);
+    });
+
+    it('keeps the local profile rules for care mode', () => {
+        const local = (assistant: Record<string, unknown>) => resolveAssistantConfig({
+            ...base,
+            assistant,
+            public: { ...base.public, assistantCareMode: true },
+        });
+
+        expect(checkAssistantConfig(local({ provider: 'codex-cli', careModeDemo: true })).join(' ')).toContain('codex-cli');
+
+        const openai = local({
+            provider: 'openai',
+            endpoint: 'https://models.example.org/v1/',
+            allowedHosts: 'models.example.org',
+        });
+
+        expect(checkAssistantConfig(openai)).toEqual([]);
+        expect(checkCareModeConfig(openai)).toEqual([]);
     });
 
     it('refuses a model host that is not allowed', () => {

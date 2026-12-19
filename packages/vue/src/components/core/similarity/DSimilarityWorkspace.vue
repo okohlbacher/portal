@@ -246,6 +246,8 @@ const measureTexts : Record<string, string> = {
         'Richtungen; Kriterien ohne Angaben zählen wie bei Gower nicht mit.',
     SNF: 'Netzwerkfusion aus PM4Onco: die Kriterien bilden je ein Ähnlichkeitsnetz über den Indexpatienten und die bestbewerteten ' +
         'Fälle; die fusionierten Netze bestimmen die Reihenfolge. Der Gesamtwert ist relativ zum ähnlichsten Fall dieser Suche.',
+    SCALED: 'Ähnlichkeitskern aus SNF ohne Fusion: je Kriterium zählt der Abstand im Verhältnis zur Nachbarschaft beider ' +
+        'Patienten, Fälle mit vielen nahen Nachbarn fallen zurück; die Gewichte gelten. Der Gesamtwert ist relativ zum ähnlichsten Fall.',
 };
 const measure = computed(() => {
     const spec = store.descriptor?.parameters.find((p) => p.id === 'measure' && p.kind === 'ENUM' && p.visibility !== 'HIDDEN');
